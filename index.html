@@ -61,8 +61,9 @@
   }
   .hud .brand{display:flex;align-items:center;gap:10px;pointer-events:auto}
   .hud .brand-dot{
-    width:10px;height:10px;background:var(--apricot-deep);
-    border:1.5px solid var(--ink);border-radius:50%;
+    width:8px;height:8px;background:var(--apricot-deep);
+    border-radius:50%;
+    box-shadow:0 0 8px var(--apricot-deep);
   }
   .hud .counter{font-variant-numeric:tabular-nums;letter-spacing:0.12em}
   .hud .counter b{font-weight:700}
@@ -80,13 +81,13 @@
     width:min(92vw, 163vh);
     height:min(92vh, 57.5vw);
     aspect-ratio:16/9;
-    background:rgba(255, 255, 255, 0.82); /* Much higher opacity to prevent blending with the detailed 3D background */
-    backdrop-filter:blur(32px) saturate(190%); /* Heavier blur and saturation for premium glass aesthetics */
-    -webkit-backdrop-filter:blur(32px) saturate(190%);
-    border:1.5px solid rgba(255, 255, 255, 0.85); /* Thicker white glass edge highlight */
+    background:rgba(255, 255, 255, 0.42); /* Highly translucent liquid glass */
+    backdrop-filter:blur(20px) saturate(190%); /* Medium blur and high saturation */
+    -webkit-backdrop-filter:blur(20px) saturate(190%);
+    border:1.5px solid rgba(255, 255, 255, 0.55); /* Thicker white glass edge highlight */
     box-shadow: 0 40px 90px rgba(0, 0, 0, 0.18), inset 0 0 0 2px rgba(255, 255, 255, 0.45); /* Deep iOS-style drop shadow */
     border-radius:32px; /* Smooth rounded corners */
-    padding:50px 60px; /* Grander padding for spacious layout */
+    padding:45px 55px; /* Spacious layout with optimized spacing */
     opacity:0;visibility:hidden;
     transition:opacity 600ms ease, transform 600ms cubic-bezier(0.16, 1, 0.3, 1), visibility 600ms;
     pointer-events:none;
@@ -129,26 +130,39 @@
   /* Paper haze — lifts the left text column off the 3D scene on slides
      where a palm tree or building sits behind the eyebrow. Editorial
      "newspaper page" feel: solid at the left edge, fading right. */
+  .slide[data-slide="1"] .slide-inner > div:first-child,
+  .slide[data-slide="2"] .slide-inner > div:first-child,
+  .slide[data-slide="3"] .slide-inner > div:first-child,
+  .slide[data-slide="4"] .slide-inner > div:first-child,
+  .slide[data-slide="5"] .slide-inner > div:first-child,
+  .slide[data-slide="6"] .slide-inner > div:first-child,
+  .slide[data-slide="7"] .slide-inner > div:first-child,
   .slide[data-slide="8"] .slide-inner > div:first-child,
   .slide[data-slide="9"] .slide-inner > div:first-child,
-  .slide[data-slide="10"] .slide-inner > div:first-child,
-  .slide[data-slide="2"] .slide-inner > div:first-child{
+  .slide[data-slide="10"] .slide-inner > div:first-child{
     position:relative;isolation:isolate;
   }
+  .slide[data-slide="1"] .slide-inner > div:first-child::before,
+  .slide[data-slide="2"] .slide-inner > div:first-child::before,
+  .slide[data-slide="3"] .slide-inner > div:first-child::before,
+  .slide[data-slide="4"] .slide-inner > div:first-child::before,
+  .slide[data-slide="5"] .slide-inner > div:first-child::before,
+  .slide[data-slide="6"] .slide-inner > div:first-child::before,
+  .slide[data-slide="7"] .slide-inner > div:first-child::before,
   .slide[data-slide="8"] .slide-inner > div:first-child::before,
   .slide[data-slide="9"] .slide-inner > div:first-child::before,
-  .slide[data-slide="10"] .slide-inner > div:first-child::before,
-  .slide[data-slide="2"] .slide-inner > div:first-child::before{
+  .slide[data-slide="10"] .slide-inner > div:first-child::before{
     content:"";position:absolute;
     top:-40px;left:-90px;right:-60px;bottom:-50px;
     z-index:-1;pointer-events:none;
     background:
       linear-gradient(112deg,
-        rgba(251,244,230,0.98) 0%,
-        rgba(251,244,230,0.92) 22%,
-        rgba(251,244,230,0.65) 52%,
-        rgba(251,244,230,0.25) 80%,
+        rgba(251,244,230,0.96) 0%,
+        rgba(251,244,230,0.90) 25%,
+        rgba(251,244,230,0.65) 55%,
+        rgba(251,244,230,0.20) 80%,
         rgba(251,244,230,0) 100%);
+    border-radius: 32px 0 0 32px;
   }
 
   h1.title{
@@ -172,10 +186,10 @@
   .lede{
     font-family:'Inter',sans-serif;font-weight:400;
     font-size:clamp(20px, 1.6vw, 26px);line-height:1.55;
-    color:var(--ink-soft);max-width:46ch;margin-top:18px;
+    color:var(--ink-soft);max-width:54ch;margin-top:18px;
   }
   .lede strong{color:var(--ink);font-weight:600}
-  .lede.compact{max-width:38ch}
+  .lede.compact{max-width:44ch}
 
   /* Small caption (data labels, footnotes) */
   .caption{font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink-mute);font-weight:600}
@@ -318,13 +332,15 @@
     color:var(--paper);text-shadow:0 1px 2px rgba(0,0,0,0.5);
   }
   .reel-row.tight{gap:10px;margin-top:14px}
-  .reel-row.tight .reel{aspect-ratio:4/5}
+  .reel-row.tight .reel{aspect-ratio:9/16}
 
-  /* Single open-day hero block */
+  /* Single open-day hero block (vertical 9:16 mobile display) */
   .hero-media{
-    border:1px solid rgba(255,255,255,0.4);background:var(--blonde);
-    border-radius:18px;box-shadow:0 15px 35px rgba(0,0,0,0.12);
-    overflow:hidden;aspect-ratio:16/10;
+    border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);
+    border-radius:24px;box-shadow:0 20px 45px rgba(0,0,0,0.15);
+    overflow:hidden;aspect-ratio:9/16;
+    width:100%;max-width:260px; /* Centered Smartphone display size */
+    margin:0 auto;
   }
   .hero-media video{width:100%;height:100%;object-fit:cover;display:block}
   .hero-meta{margin-top:12px;display:flex;justify-content:space-between;align-items:baseline}
@@ -439,20 +455,18 @@
     box-shadow:0 4px 10px rgba(0,0,0,0.05);
   }
 
-  /* Bottom Left Sources */
-  .sources{
-    position:fixed;left:32px;bottom:68px;z-index:30;
-    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
+  /* Bottom Left Slide-Local Sources */
+  .slide-source{
+    position:absolute;left:55px;bottom:24px;z-index:15;
+    font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;
     letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-soft);
+    display:flex;align-items:center;gap:8px;
     pointer-events:none;
-    display:flex;align-items:center;gap:10px;
-    opacity:0;
-    transition:opacity 300ms ease;
+    opacity:0.85;
   }
-  .sources[data-active="true"]{opacity:1}
-  .sources-label{
-    border:1px solid rgba(255,255,255,0.4);padding:4px 10px;font-size:9px;
-    background:rgba(26,26,26,0.1);
+  .slide-source .sources-label{
+    border:1px solid rgba(255,255,255,0.4);padding:3px 8px;font-size:8px;
+    background:rgba(26,26,26,0.08);
     border-radius:4px;
     color:var(--ink);font-weight:700;letter-spacing:0.08em;
     backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
@@ -685,7 +699,7 @@
           <p class="lede">My name is <strong>Yahya Selim</strong>, and I was a social media content creator for the Faculty of Communication Mass Media. The Faculty of Communication Mass Media at the British University in Egypt is literally the building we are in.</p>
         </div>
         <div class="right-col">
-          <div class="card" style="max-width:520px;margin-left:auto;text-align:left">
+          <div class="card" style="max-width:100%;margin-left:auto;text-align:left">
             <div class="caption" style="margin-bottom:10px">The Faculty Environment</div>
             <p style="font-size:14.5px;line-height:1.6;color:var(--ink-soft);margin-bottom:12px">This is the section of the British University that deals with teaching students how to communicate to the masses, whether it be through:</p>
             <div class="pills" style="margin-top:0;gap:8px">
@@ -696,6 +710,7 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Faculty of Communication &amp; Mass Media (FCMM), BUE</div>
     </section>
 
     <!-- ============== SLIDE 2 — OBJECTIVES & GOALS ============== -->
@@ -707,7 +722,7 @@
           <p class="lede">Essentially, my biggest objective was to create content for the faculty that promoted the faculty, or to help the social media of the faculty perform better.</p>
         </div>
         <div class="right-col">
-          <div class="card" style="max-width:480px;margin-left:auto;text-align:left">
+          <div class="card" style="max-width:100%;margin-left:auto;text-align:left">
             <div class="caption" style="margin-bottom:12px">My Goals During Placement</div>
             <ul style="list-style:none;padding:0">
               <li style="font-size:13.5px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
@@ -730,6 +745,7 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> BUE FCMM Social Media Strategy Guidelines (2025/26)</div>
     </section>
 
     <!-- ============== SLIDE 3 — CREATIVE METHODOLOGY ============== -->
@@ -753,6 +769,7 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Real-Time Video Editing &amp; Mobile-First Content Strategy</div>
     </section>
 
     <!-- ============== SLIDE 4 — DATA ANALYSIS METHODOLOGY ============== -->
@@ -764,7 +781,7 @@
           <p class="lede">I love math and I love data collection. For data analysis, I would gather data manually or using AI to parse engagement and identify patterns.</p>
         </div>
         <div class="right-col">
-          <div class="card" style="max-width:480px;margin-left:auto;text-align:left">
+          <div class="card" style="max-width:100%;margin-left:auto;text-align:left">
             <div class="caption" style="margin-bottom:12px">AI-Powered Data Parsing</div>
             <ul style="list-style:none;padding:0">
               <li style="font-size:13px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
@@ -783,13 +800,14 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Gemini &amp; Claude AI Data Auditing &amp; Analytics Parsing</div>
     </section>
 
     <!-- ============== SLIDE 5 — ORGANIC OUTPUT ============== -->
     <section class="slide" data-slide="5" data-layout="">
       <!-- Virtual Cursor -->
-      <div id="virtualCursor" style="position:absolute; width:30px; height:30px; pointer-events:none; z-index:9999; opacity:0; transform:translate(0, 0); transform-origin: top left; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <div id="virtualCursor" style="position:absolute; width:46px; height:46px; pointer-events:none; z-index:9999; opacity:0; transform:translate(0, 0); transform-origin: top left; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M4.5 3V17.5L9.2 13.2L14.5 21L17.5 19L12.2 11.2L17.5 10.5L4.5 3Z" fill="#1A1A1A" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
         </svg>
       </div>
@@ -813,7 +831,7 @@
 
         <div class="right-col" style="height:100%; display:flex; align-items:center; justify-content:center; padding:10px 0;">
           <!-- Large Interactive Carousel -->
-          <div class="glass-carousel" style="position:relative; width:100%; max-width:480px; aspect-ratio:4/3; border-radius:24px; overflow:hidden; border:1.5px solid rgba(255,255,255,0.6); box-shadow:0 15px 35px rgba(0,0,0,0.12); background:rgba(255,255,255,0.1); transition:transform 300ms ease, box-shadow 300ms ease;">
+          <div class="glass-carousel" style="position:relative; width:100%; max-width:580px; aspect-ratio:4/3; border-radius:24px; overflow:hidden; border:1.5px solid rgba(255,255,255,0.6); box-shadow:0 15px 35px rgba(0,0,0,0.12); background:rgba(255,255,255,0.1); transition:transform 300ms ease, box-shadow 300ms ease; cursor:zoom-in;">
             <!-- Carousel Images wrapper -->
             <div class="carousel-track" style="position:relative; width:100%; height:100%;">
               <div class="carousel-slide active" style="position:absolute; inset:0; opacity:1; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
@@ -855,6 +873,7 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Belch &amp; Belch (2021) Integrated Marketing Communications</div>
     </section>
 
     <!-- ============== SLIDE 6 — LIVE OPERATIONS ============== -->
@@ -873,12 +892,13 @@
           <div class="hero-media">
             <video src="media/open_day.mp4" muted playsinline preload="metadata" loop></video>
           </div>
-          <div class="hero-meta">
+          <div class="hero-meta" style="max-width:260px; margin:12px auto 0;">
             <div class="l">Solo Open Day Coverage · April 29</div>
             <div class="r">iPhone 6S + DJI Gimbal</div>
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Nadia Al Shobaki (2026) Placement Logbook - Direct Supervision</div>
     </section>
 
     <!-- ============== SLIDE 7 — TOOLS & TECHNOLOGIES ============== -->
@@ -914,6 +934,7 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Wispr Flow Scripting &amp; CapCut Mobile Video Production</div>
     </section>
 
     <!-- ============== SLIDE 8 — OVERCOMING CHALLENGES ============== -->
@@ -925,12 +946,13 @@
           <p class="lede">My biggest challenge was overcoming my own fear of talking to people. Recording people and getting up close in their faces required building massive confidence on-ground.</p>
         </div>
         <div class="right-col">
-          <div class="quote-card" style="margin-top:0">
+          <div class="quote-card" style="margin-top:0; max-width:100%;">
             <p>I frankly don't care about what people think now. I will do what I need to do: record my footage and do my work professionally. That's the point of mass communication: you need to communicate.</p>
             <div class="attrib">Yahya Selim · Reflection</div>
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Gibbs, G. (1988) Learning by Doing Reflective Cycle (Overcoming Shyness)</div>
     </section>
 
     <!-- ============== SLIDE 9 — TECHNICAL SKILLS GAINED ============== -->
@@ -958,6 +980,7 @@
           </ul>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Hemann, C. &amp; Burbary, K. (2018) Digital Marketing Analytics</div>
     </section>
 
     <!-- ============== SLIDE 10 — SOFT SKILLS DEVELOPED ============== -->
@@ -985,12 +1008,13 @@
           <div class="hero-media">
             <video src="media/sdg_run_recap.mp4" muted playsinline preload="metadata" loop></video>
           </div>
-          <div class="hero-meta">
+          <div class="hero-meta" style="max-width:260px; margin:12px auto 0;">
             <div class="l">SDG 8 Run Recap Video</div>
             <div class="r">Event Coverage</div>
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Time Management &amp; Adaptability under Pressure (April Open Day)</div>
     </section>
 
     <!-- ============== SLIDE 11 — CONCLUSION & INSIGHTS ============== -->
@@ -1014,6 +1038,7 @@
           </div>
         </div>
       </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Documentation &amp; Personal Brand Identity for Posterity</div>
     </section>
     
     <!-- ============== SLIDE 12 — CLOSING (THANK YOU) ============== -->
@@ -1035,12 +1060,21 @@
 
   <nav class="nav-rail" id="navRail" aria-label="Slide navigation"></nav>
 
-  <div class="sources" id="sources">
-    <span class="sources-label">Source</span> <span id="sourceText"></span>
-  </div>
-
   <div class="hint">
     <span class="k">←</span><span class="k">→</span> navigate
+  </div>
+
+  <!-- Unified Media Lightbox Overlay -->
+  <div id="mediaLightbox" style="position:fixed; inset:0; background:rgba(26,26,26,0.65); backdrop-filter:blur(25px); -webkit-backdrop-filter:blur(25px); z-index:99999; display:none; opacity:0; align-items:center; justify-content:center; transition:opacity 400ms ease;">
+    <!-- Close button -->
+    <button id="lightboxClose" aria-label="Close media player" style="position:absolute; top:24px; right:24px; width:52px; height:52px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.15); color:white; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 32px rgba(0,0,0,0.25); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:background 200ms, transform 200ms; padding:0;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+    <!-- Media wrapper -->
+    <div id="lightboxContent" style="position:relative; max-width:90%; max-height:85%; display:flex; align-items:center; justify-content:center; transform:scale(0.95); transition:transform 400ms cubic-bezier(0.16, 1, 0.3, 1);">
+      <video id="lightboxVideo" style="max-width:100%; max-height:85vh; display:none; border-radius:16px; border:1px solid rgba(255,255,255,0.2); box-shadow:0 30px 70px rgba(0,0,0,0.5); object-fit:contain;" controls playsinline></video>
+      <img id="lightboxImage" style="max-width:100%; max-height:85vh; display:none; border-radius:16px; border:1px solid rgba(255,255,255,0.2); box-shadow:0 30px 70px rgba(0,0,0,0.5); object-fit:contain;" alt="Expanded media">
+    </div>
   </div>
 
   <div class="loader" id="loader">
@@ -2597,37 +2631,10 @@
     }
     const dots = rail.querySelectorAll('.nav-dot');
 
-    const sourcesList = [
-      "", // Slide 0 — Cover
-      "Faculty of Communication & Mass Media (FCMM), BUE", // Slide 1 — Intro & Context
-      "BUE FCMM Social Media Strategy Guidelines (2025/26)", // Slide 2 — Goals & Objectives
-      "Real-time News Production Workflow & Mobile-First Content Strategy", // Slide 3 — Creative Methodology
-      "Gemini & Claude AI Data Auditing & Analytics Parsing", // Slide 4 — Data Methodology
-      "Belch & Belch (2021) Integrated Marketing Communications", // Slide 5 — Organic Output
-      "Nadia Al Shobaki (2026) Placement Logbook - Direct Supervision", // Slide 6 — Live Operations
-      "Wispr Flow Scripting & CapCut Mobile Video Production", // Slide 7 — Tools & Tech
-      "Gibbs, G. (1988) Learning by Doing Reflective Cycle (Overcoming Shyness)", // Slide 8 — Overcoming Challenges
-      "Hemann, C. & Burbary, K. (2018) Digital Marketing Analytics", // Slide 9 — Hard Skills Gained
-      "Time Management & Adaptability under Pressure (April Open Day)", // Slide 10 — Soft Skills Developed
-      "Documentation & Personal Brand Identity for Posterity", // Slide 11 — Conclusion & Insights
-      "" // Slide 12 — Closing
-    ];
-
     function setActive(idx){
       slides.forEach((s, i) => s.dataset.active = (i === idx) ? 'true' : 'false');
       dots.forEach((d, i) => d.dataset.active = (i === idx) ? 'true' : 'false');
       counter.innerHTML = `<b>${String(idx+1).padStart(2,'0')}</b><span>/</span><span>${String(TOTAL).padStart(2,'0')}</span>`;
-      
-      // Update dynamic source label
-      const srcText = sourcesList[idx];
-      const srcEl = document.getElementById('sources');
-      const srcTxtEl = document.getElementById('sourceText');
-      if (srcText) {
-        srcTxtEl.textContent = srcText;
-        srcEl.dataset.active = "true";
-      } else {
-        srcEl.dataset.active = "false";
-      }
     }
 
     function goTo(idx, userInitiated=false){
@@ -2784,6 +2791,20 @@
 
     // -------- Slide 5 Virtual Cursor & Text Highlight GSAP Animation --------
     let virtualCursorTL = null;
+
+    // Helper to calculate layout offsets recursively up to the slide parent, ignoring CSS scaling/transforms.
+    function getElementOffset(el, parent) {
+      let x = 0;
+      let y = 0;
+      let current = el;
+      while (current && current !== parent) {
+        x += current.offsetLeft;
+        y += current.offsetTop;
+        current = current.offsetParent;
+      }
+      return { x, y };
+    }
+
     function runVirtualCursorAnimation() {
       if (virtualCursorTL) virtualCursorTL.kill();
       
@@ -2801,22 +2822,27 @@
       gsap.set(highlightBg, { scaleX: 0 });
       gsap.set(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)" });
       
-      const slideRect = slide.getBoundingClientRect();
-      const textRect = highlightText.getBoundingClientRect();
-      const nextBtnRect = nextBtn.getBoundingClientRect();
+      // Calculate layout coordinates statically using offsetParent recursively, immune to scaling
+      const textOffset = getElementOffset(highlightText, slide);
+      const btnOffset = getElementOffset(nextBtn, slide);
       
-      const startX = textRect.left - slideRect.left;
-      const startY = textRect.top - slideRect.top + textRect.height / 2;
+      // Target points: align the tip of the pointer (4.5px from left, 3px from top of SVG)
+      const startX = textOffset.x - 4.5;
+      const startY = textOffset.y + highlightText.offsetHeight / 2 - 3;
       
-      const endX = textRect.right - slideRect.left;
-      const endY = textRect.top - slideRect.top + textRect.height / 2;
+      const endX = textOffset.x + highlightText.offsetWidth - 4.5;
+      const endY = textOffset.y + highlightText.offsetHeight / 2 - 3;
       
-      const btnX = nextBtnRect.left - slideRect.left + nextBtnRect.width / 2;
-      const btnY = nextBtnRect.top - slideRect.top + nextBtnRect.height / 2;
+      const btnX = btnOffset.x + nextBtn.offsetWidth / 2 - 4.5;
+      const btnY = btnOffset.y + nextBtn.offsetHeight / 2 - 3;
       
+      // Hardcoded fallback/reference boundaries based on normal layout space
+      const slideWidth = 1200; // design width
+      const slideHeight = 675; // design height
+
       virtualCursorTL = gsap.timeline({ delay: 0.8 });
       
-      virtualCursorTL.set(cursor, { x: slideRect.width - 50, y: slideRect.height - 50, opacity: 0 })
+      virtualCursorTL.set(cursor, { x: slideWidth - 60, y: slideHeight - 60, opacity: 0 })
         .to(cursor, { opacity: 1, x: startX, y: startY, duration: 1.4, ease: "power2.out" })
         .to(cursor, { x: endX, y: endY, duration: 1.2, ease: "power1.inOut" })
         .to(highlightBg, { scaleX: 1, duration: 1.2, ease: "power1.inOut" }, "<")
@@ -2830,7 +2856,7 @@
         .to(cursor, { scale: 1, duration: 0.15 })
         .to({}, { duration: 0.8 })
         .to(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)", duration: 0.5, ease: "power2.out" })
-        .to(cursor, { x: slideRect.width - 50, y: slideRect.height - 50, opacity: 0, duration: 1.0, ease: "power2.in" }, "-=0.3")
+        .to(cursor, { x: slideWidth - 60, y: slideHeight - 60, opacity: 0, duration: 1.0, ease: "power2.in" }, "-=0.3")
         .to(highlightBg, { scaleX: 0, duration: 0.8, ease: "power2.out" }, "-=0.8");
     }
     
@@ -3147,6 +3173,103 @@
     setTimeout(() => {
       document.getElementById('loader').dataset.done = 'true';
     }, 700);
+
+    // -------- Unified Media Lightbox Logic --------
+    (() => {
+      const lightbox = document.getElementById('mediaLightbox');
+      const lightboxVideo = document.getElementById('lightboxVideo');
+      const lightboxImage = document.getElementById('lightboxImage');
+      const lightboxContent = document.getElementById('lightboxContent');
+      const lightboxClose = document.getElementById('lightboxClose');
+
+      if (!lightbox || !lightboxVideo || !lightboxImage || !lightboxContent || !lightboxClose) return;
+
+      function openLightbox(type, src) {
+        // Hide both first
+        lightboxVideo.style.display = 'none';
+        lightboxImage.style.display = 'none';
+        lightboxVideo.src = '';
+        lightboxImage.src = '';
+
+        if (type === 'video') {
+          lightboxVideo.src = src;
+          lightboxVideo.muted = false; // play unmuted in full screen
+          lightboxVideo.style.display = 'block';
+          lightboxVideo.load();
+          lightboxVideo.play().catch(e => console.log("Lightbox autoplay blocked:", e));
+        } else if (type === 'image') {
+          lightboxImage.src = src;
+          lightboxImage.style.display = 'block';
+        }
+
+        // Show overlay with fade/scale animation
+        lightbox.style.display = 'flex';
+        // Force reflow
+        lightbox.offsetHeight;
+        lightbox.style.opacity = '1';
+        lightboxContent.style.transform = 'scale(1)';
+      }
+
+      function closeLightbox() {
+        lightbox.style.opacity = '0';
+        lightboxContent.style.transform = 'scale(0.95)';
+        
+        // Pause any video
+        lightboxVideo.pause();
+        
+        setTimeout(() => {
+          lightbox.style.display = 'none';
+          lightboxVideo.src = '';
+          lightboxImage.src = '';
+        }, 400); // match transition duration
+      }
+
+      // Close events
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lightboxContent) {
+          closeLightbox();
+        }
+      });
+      // Escape key to close
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.style.display === 'flex') {
+          closeLightbox();
+        }
+      });
+
+      // Bind click triggers
+      // Slide 5 Reels
+      document.querySelectorAll('.reel').forEach(reel => {
+        reel.addEventListener('click', () => {
+          const src = reel.getAttribute('data-src') || reel.querySelector('video')?.getAttribute('src');
+          if (src) openLightbox('video', src);
+        });
+      });
+
+      // Slide 6 & Slide 10 Hero Videos
+      document.querySelectorAll('.hero-media video').forEach(vid => {
+        vid.style.cursor = 'pointer';
+        vid.parentElement.style.cursor = 'pointer';
+        vid.parentElement.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const src = vid.getAttribute('src');
+          if (src) openLightbox('video', src);
+        });
+      });
+
+      // Slide 5 Active Carousel Image
+      document.querySelectorAll('.carousel-slide img').forEach(img => {
+        img.style.cursor = 'pointer';
+        img.addEventListener('click', (e) => {
+          if (img.parentElement.classList.contains('active')) {
+            e.stopPropagation();
+            const src = img.getAttribute('src');
+            if (src) openLightbox('image', src);
+          }
+        });
+      });
+    })();
 
     // Expose for debugging
     window.__campus = { scene, camera, goTo, slides, waypoints };
