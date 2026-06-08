@@ -423,6 +423,45 @@
   }
   .nav-dot:hover{background:rgba(255,255,255,0.65);transform:scale(1.1);box-shadow:0 6px 18px rgba(0,0,0,0.12)}
   .nav-dot[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:0 0 0 3px rgba(26,26,26,0.15), 0 4px 12px rgba(0,0,0,0.12)}
+  .nav-btn {
+    padding: 7px 14px;
+    border: 1.5px solid rgba(255,255,255,0.4);
+    background: rgba(255,255,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+    backdrop-filter: blur(10px) saturate(120%);
+    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    transition: background 250ms ease, color 250ms ease, transform 250ms cubic-bezier(0.16, 1, 0.3, 1), border-color 250ms ease, box-shadow 250ms ease;
+    white-space: nowrap;
+  }
+  .nav-btn:hover {
+    background: rgba(255,255,255,0.65);
+    transform: scale(1.05);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.12);
+  }
+  .nav-btn[data-active="true"] {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px rgba(26,26,26,0.15), 0 4px 12px rgba(0,0,0,0.12);
+  }
+  .nav-divider {
+    width: 24px;
+    height: 1.5px;
+    background: rgba(255,255,255,0.35);
+    margin: 4px 6px;
+    align-self: flex-end;
+  }
 
   /* Hoverable media (cursor + subtle lift) */
   .reel, .thumb, .dribbble, .lane-card, .pillar, .carousel-card{cursor:pointer}
@@ -1275,14 +1314,52 @@
             <div class="item"><span class="k">Author</span><span class="v">Yehia Salem</span></div>
             <div class="item"><span class="k">Programme</span><span class="v">BUE FCMM · Communication &amp; Mass Media</span></div>
             <div class="item"><span class="k">Pathway</span><span class="v">Integrated Marketing Communications (IMC)</span></div>
-            <div class="item"><span class="k">Future Goal</span><span class="v" style="color:var(--apricot-deep)">Interviewing people &amp; adding video commentary</span></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ============== SLIDE 13 — CONTENT DIRECTORY ============== -->
+    <!-- ============== SLIDE 13 — WHAT'S NEXT ============== -->
     <section class="slide" data-slide="13" data-layout="full">
+      <div class="slide-inner" style="display:flex; flex-direction:column; justify-content:center; align-items:flex-start; height:100%; padding: 0 2vw;">
+        <div style="max-width:820px; width:100%;">
+          <div class="eyebrow" style="margin-bottom:18px;">What comes next</div>
+          <h2 style="font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:clamp(52px,8vw,120px); line-height:0.92; letter-spacing:-0.04em; color:var(--ink); margin:0 0 40px 0;">What's<br><em style="font-family:'Libre Baskerville',serif; font-weight:400; font-style:italic; color:var(--apricot-deep);">next?</em></h2>
+          <div style="display:flex; flex-direction:column; gap:22px;">
+            <div style="display:flex; align-items:flex-start; gap:20px; padding:20px 24px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.6); border-radius:18px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);">
+              <div style="width:40px; height:40px; flex-shrink:0; border-radius:50%; background:var(--apricot-deep); display:flex; align-items:center; justify-content:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="white" stroke="none"/></svg>
+              </div>
+              <div>
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:var(--apricot-deep); margin-bottom:4px;">Video Commentary</div>
+                <p style="font-size:15px; line-height:1.55; color:var(--ink-soft); margin:0;">Interviewing students, faculty, and industry guests — adding spoken context to content that currently speaks only through visuals.</p>
+              </div>
+            </div>
+            <div style="display:flex; align-items:flex-start; gap:20px; padding:20px 24px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.6); border-radius:18px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);">
+              <div style="width:40px; height:40px; flex-shrink:0; border-radius:50%; background:var(--apricot-deep); display:flex; align-items:center; justify-content:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              </div>
+              <div>
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:var(--apricot-deep); margin-bottom:4px;">Community Reach</div>
+                <p style="font-size:15px; line-height:1.55; color:var(--ink-soft); margin:0;">Expanding beyond @cmm.bue into cross-campus collaborations and featuring diverse student stories from all faculties.</p>
+              </div>
+            </div>
+            <div style="display:flex; align-items:flex-start; gap:20px; padding:20px 24px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.6); border-radius:18px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);">
+              <div style="width:40px; height:40px; flex-shrink:0; border-radius:50%; background:var(--apricot-deep); display:flex; align-items:center; justify-content:center;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <div>
+                <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:13px; letter-spacing:0.14em; text-transform:uppercase; color:var(--apricot-deep); margin-bottom:4px;">Personal Platform</div>
+                <p style="font-size:15px; line-height:1.55; color:var(--ink-soft); margin:0;">Building a personal brand alongside the faculty account — using social media as a living portfolio rather than a full-time career path.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== SLIDE 14 — CONTENT DIRECTORY ============== -->
+    <section class="slide" data-slide="14" data-layout="full">
       <div class="slide-inner" style="display:flex; flex-direction:column; justify-content:flex-start; height:100%; gap:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
           <div>
@@ -1321,6 +1398,37 @@
   </main>
 
   <nav class="nav-rail" id="navRail" aria-label="Slide navigation"></nav>
+
+  <!-- Utility Button Bar (below nav rail) -->
+  <div id="utilityBar" style="position:fixed; right:24px; bottom:32px; z-index:31; display:flex; flex-direction:column; gap:8px; align-items:flex-end; opacity:0; pointer-events:none; transition:opacity 800ms ease 700ms;">
+    <button id="btnDirectory" onclick="window.__goToDirectory()" title="Open content directory"
+      style="display:flex; align-items:center; gap:7px; padding:9px 15px 9px 12px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.55); border-radius:40px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; letter-spacing:0.1em; color:var(--ink); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 4px 16px rgba(0,0,0,0.08); transition:background 200ms, transform 200ms, box-shadow 200ms; white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      Content Directory
+    </button>
+    <button id="btnFlythrough" onclick="window.__toggleFlythrough()" title="Free camera flythrough"
+      style="display:flex; align-items:center; gap:7px; padding:9px 15px 9px 12px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.55); border-radius:40px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; letter-spacing:0.1em; color:var(--ink); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 4px 16px rgba(0,0,0,0.08); transition:background 200ms, transform 200ms, box-shadow 200ms; white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Flythrough
+    </button>
+    <a href="https://www.instagram.com/cmm.bue/" target="_blank" rel="noopener noreferrer" title="@cmm.bue on Instagram"
+      style="display:flex; align-items:center; gap:7px; padding:9px 15px 9px 12px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.55); border-radius:40px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; letter-spacing:0.1em; color:var(--ink); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 4px 16px rgba(0,0,0,0.08); transition:background 200ms, transform 200ms, box-shadow 200ms; text-decoration:none; white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+      @cmm.bue
+    </a>
+    <a href="https://drive.google.com/drive/folders/1FCMMsocialmedia" target="_blank" rel="noopener noreferrer" title="Google Drive Assets"
+      style="display:flex; align-items:center; gap:7px; padding:9px 15px 9px 12px; background:rgba(255,255,255,0.45); border:1.5px solid rgba(255,255,255,0.55); border-radius:40px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:11px; letter-spacing:0.1em; color:var(--ink); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 4px 16px rgba(0,0,0,0.08); transition:background 200ms, transform 200ms, box-shadow 200ms; text-decoration:none; white-space:nowrap;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.18h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l1.27-.95a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+      Google Drive
+    </a>
+  </div>
+
+  <!-- Flythrough HUD overlay -->
+  <div id="flythroughHUD" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:200; background:rgba(26,26,26,0.75); color:#fff; border-radius:20px; padding:28px 36px; font-family:'Space Grotesk',sans-serif; text-align:center; backdrop-filter:blur(20px); pointer-events:none; line-height:1.7; font-size:13px; letter-spacing:0.06em; border:1px solid rgba(255,255,255,0.15);">
+    <div style="font-size:17px; font-weight:700; margin-bottom:8px;">🛸 Flythrough Mode</div>
+    <div><b>W A S D</b> — move &nbsp;|&nbsp; <b>Mouse</b> — look</div>
+    <div><b>Q / E</b> — down / up &nbsp;|&nbsp; <b>Esc</b> — exit</div>
+  </div>
 
   <div class="hint">
     <span class="k">←</span><span class="k">→</span> navigate
@@ -2947,12 +3055,14 @@
       { pos: [-12,   5, 18], look: [ 0,  2,   8], fov: 55 },
       // 12 — Thank You: wide aerial pullback to the cover panoramic
       { pos: [-25,  30, 75], look: [ 0,  5, -10], fov: 60 },
-      // 13 — Content: overview of campus looking down at the bus lot and open theatre
+      // 13 — What's Next: slow glide above the grand entrance staircase
+      { pos: [  0,  18,  30], look: [ 0,  4,  0], fov: 55 },
+      // 14 — Content: overview of campus looking down at the bus lot and open theatre
       { pos: [ 20,  22, -40], look: [ 0,  4, -60], fov: 56 }
     ];
 
     // -------- Slide navigation --------
-    const TOTAL = 14;
+    const TOTAL = 15;
     const stage = document.getElementById('stage');
     const slides = Array.from(stage.querySelectorAll('.slide'));
     const counter = document.getElementById('counter');
@@ -2960,8 +3070,59 @@
     let current = -1;
     const lookTarget = new THREE.Vector3(0,4,0);
 
-    // Build nav rail
-    for(let i=0; i<TOTAL; i++){
+    // -------- Flythrough State & Controls --------
+    let isFlythrough = false;
+    const flySpeed = 0.6;
+    const mouseSpeed = 0.0025;
+    let yaw = 0;
+    let pitch = 0;
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+    const keys = { w: false, a: false, s: false, d: false, q: false, e: false };
+
+    function startFlythrough() {
+      if (inIntroMode) return;
+      isFlythrough = true;
+      if (driftTween) driftTween.kill();
+      
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      yaw = Math.atan2(-dir.x, -dir.z);
+      pitch = Math.asin(dir.y);
+      
+      document.getElementById('flythroughHUD').style.display = 'block';
+      const btn = document.getElementById('btnFlythrough');
+      if (btn) {
+        btn.dataset.active = 'true';
+      }
+      
+      // Hide active slide container
+      slides.forEach(s => s.dataset.active = 'false');
+    }
+
+    function stopFlythrough() {
+      isFlythrough = false;
+      document.getElementById('flythroughHUD').style.display = 'none';
+      const btn = document.getElementById('btnFlythrough');
+      if (btn) {
+        btn.dataset.active = 'false';
+      }
+      goTo(current, true);
+    }
+
+    window.__toggleFlythrough = function() {
+      if (isFlythrough) stopFlythrough();
+      else startFlythrough();
+    };
+
+    window.__goToDirectory = function() {
+      if (inIntroMode) return;
+      if (isFlythrough) stopFlythrough();
+      goTo(14, true); // Go to Content Directory (slide index 14)
+    };
+
+    // Build nav rail dots (slides 0 to 13)
+    for(let i=0; i<14; i++){
       const d = document.createElement('div');
       d.className = 'nav-dot';
       d.textContent = String(i+1).padStart(2,'0');
@@ -2971,10 +3132,77 @@
     }
     const dots = rail.querySelectorAll('.nav-dot');
 
+    // Add a divider
+    const div1 = document.createElement('div');
+    div1.className = 'nav-divider';
+    rail.appendChild(div1);
+
+    // Create Directory button
+    const btnDir = document.createElement('button');
+    btnDir.id = 'btnDirectory';
+    btnDir.className = 'nav-btn';
+    btnDir.title = 'Content Directory';
+    btnDir.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> <span>Directory</span>`;
+    btnDir.addEventListener('click', window.__goToDirectory);
+    rail.appendChild(btnDir);
+
+    // Create Flythrough button
+    const btnFly = document.createElement('button');
+    btnFly.id = 'btnFlythrough';
+    btnFly.className = 'nav-btn';
+    btnFly.title = 'Free flythrough mode';
+    btnFly.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg> <span>Flythrough</span>`;
+    btnFly.addEventListener('click', window.__toggleFlythrough);
+    rail.appendChild(btnFly);
+
+    // Add another divider
+    const div2 = document.createElement('div');
+    div2.className = 'nav-divider';
+    rail.appendChild(div2);
+
+    // Create a horizontal row for social icons
+    const socialRow = document.createElement('div');
+    socialRow.style.display = 'flex';
+    socialRow.style.gap = '6px';
+    socialRow.style.alignItems = 'center';
+
+    // Instagram button
+    const btnInsta = document.createElement('a');
+    btnInsta.href = 'https://www.instagram.com/cmm.bue/';
+    btnInsta.target = '_blank';
+    btnInsta.rel = 'noopener noreferrer';
+    btnInsta.className = 'nav-dot';
+    btnInsta.style.width = '34px';
+    btnInsta.style.height = '34px';
+    btnInsta.title = 'Instagram @cmm.bue';
+    btnInsta.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>`;
+    socialRow.appendChild(btnInsta);
+
+    // Google Drive button
+    const btnDrive = document.createElement('a');
+    btnDrive.href = 'https://drive.google.com/drive/folders/1FCMMsocialmedia';
+    btnDrive.target = '_blank';
+    btnDrive.rel = 'noopener noreferrer';
+    btnDrive.className = 'nav-dot';
+    btnDrive.style.width = '34px';
+    btnDrive.style.height = '34px';
+    btnDrive.title = 'Google Drive Assets';
+    btnDrive.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`;
+    socialRow.appendChild(btnDrive);
+
+    rail.appendChild(socialRow);
+
     function setActive(idx){
-      slides.forEach((s, i) => s.dataset.active = (i === idx) ? 'true' : 'false');
+      if (!isFlythrough) {
+        slides.forEach((s, i) => s.dataset.active = (i === idx) ? 'true' : 'false');
+      }
       dots.forEach((d, i) => d.dataset.active = (i === idx) ? 'true' : 'false');
       counter.innerHTML = `<b>${String(idx+1).padStart(2,'0')}</b><span>/</span><span>${String(TOTAL).padStart(2,'0')}</span>`;
+      
+      const dirBtn = document.getElementById('btnDirectory');
+      if (dirBtn) {
+        dirBtn.dataset.active = (idx === 14) ? 'true' : 'false';
+      }
     }
 
     function goTo(idx, userInitiated=false){
@@ -3025,6 +3253,20 @@
     // Keyboard nav
     let lastKey = 0;
     window.addEventListener('keydown', (e) => {
+      if (isFlythrough) {
+        const k = e.key.toLowerCase();
+        if (k === 'w') keys.w = true;
+        if (k === 'a') keys.a = true;
+        if (k === 's') keys.s = true;
+        if (k === 'd') keys.d = true;
+        if (k === 'q') keys.q = true;
+        if (k === 'e') keys.e = true;
+        if (e.key === 'Escape') {
+          stopFlythrough();
+          e.preventDefault();
+        }
+        return;
+      }
       if(e.repeat) return;
       if (inIntroMode) {
         if (e.key === 'Enter') {
@@ -3040,9 +3282,46 @@
       else if(e.key === 'End'){ e.preventDefault(); goTo(TOTAL-1, true); }
     });
 
+    window.addEventListener('keyup', (e) => {
+      if (isFlythrough) {
+        const k = e.key.toLowerCase();
+        if (k === 'w') keys.w = false;
+        if (k === 'a') keys.a = false;
+        if (k === 's') keys.s = false;
+        if (k === 'd') keys.d = false;
+        if (k === 'q') keys.q = false;
+        if (k === 'e') keys.e = false;
+      }
+    });
+
+    // Pointer events for look rotation
+    window.addEventListener('pointerdown', (e) => {
+      if (!isFlythrough) return;
+      isDragging = true;
+      previousMousePosition = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isFlythrough || !isDragging) return;
+      const deltaX = e.clientX - previousMousePosition.x;
+      const deltaY = e.clientY - previousMousePosition.y;
+      
+      yaw -= deltaX * mouseSpeed;
+      pitch -= deltaY * mouseSpeed;
+      
+      pitch = Math.max(-Math.PI/2.1, Math.min(Math.PI/2.1, pitch));
+      
+      previousMousePosition = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('pointerup', () => {
+      isDragging = false;
+    });
+
     // Wheel nav (debounced)
     let wheelLock = false;
     window.addEventListener('wheel', (e) => {
+      if (isFlythrough) return;
       if(wheelLock) return;
       if(inIntroMode) return;
       if(Math.abs(e.deltaY) < 12) return;
@@ -3644,6 +3923,25 @@
           sharedGlassWarmMat.emissive.setHex(0xffaa22);
           sharedGlassWarmMat.emissiveIntensity = nightWeight * 1.8;
         }
+      }
+      
+      if (isFlythrough) {
+        const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch);
+        camera.quaternion.copy(qYaw).multiply(qPitch);
+        
+        const moveDirection = new THREE.Vector3();
+        if (keys.w) moveDirection.z -= 1;
+        if (keys.s) moveDirection.z += 1;
+        if (keys.a) moveDirection.x -= 1;
+        if (keys.d) moveDirection.x += 1;
+        if (keys.q) moveDirection.y -= 1;
+        if (keys.e) moveDirection.y += 1;
+        
+        moveDirection.normalize();
+        moveDirection.applyQuaternion(qYaw);
+        
+        camera.position.addScaledVector(moveDirection, flySpeed);
       }
       
       renderer.render(scene, camera);
