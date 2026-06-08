@@ -80,11 +80,11 @@
     width:min(92vw, 163vh);
     height:min(92vh, 57.5vw);
     aspect-ratio:16/9;
-    background:rgba(255, 255, 255, 0.22); /* Highly translucent Apple liquid glass */
-    backdrop-filter:blur(16px) saturate(180%); /* Moderate blur to see 3D campus shapes clearly, high saturation */
-    -webkit-backdrop-filter:blur(16px) saturate(180%);
-    border:1px solid rgba(255, 255, 255, 0.45);
-    box-shadow: 0 35px 80px rgba(0, 0, 0, 0.15), inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); /* iOS drop shadow + white edge highlight */
+    background:rgba(255, 255, 255, 0.82); /* Much higher opacity to prevent blending with the detailed 3D background */
+    backdrop-filter:blur(32px) saturate(190%); /* Heavier blur and saturation for premium glass aesthetics */
+    -webkit-backdrop-filter:blur(32px) saturate(190%);
+    border:1.5px solid rgba(255, 255, 255, 0.85); /* Thicker white glass edge highlight */
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.18), inset 0 0 0 2px rgba(255, 255, 255, 0.45); /* Deep iOS-style drop shadow */
     border-radius:32px; /* Smooth rounded corners */
     padding:50px 60px; /* Grander padding for spacious layout */
     opacity:0;visibility:hidden;
@@ -113,13 +113,13 @@
     grid-template-columns:1fr;align-content:center;
   }
   .slide[data-layout="split-narrow"] .slide-inner{
-    grid-template-columns:minmax(0,0.9fr) minmax(0,1.2fr);
+    grid-template-columns:minmax(0,0.95fr) minmax(0,1.15fr); /* Adjusted to balance text and video players */
     align-items:center;
   }
 
   /* Headline + supporting copy */
   .eyebrow{
-    font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;
+    font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;
     letter-spacing:0.32em;text-transform:uppercase;
     color:var(--apricot-deep);margin-bottom:20px;
     display:flex;align-items:center;gap:10px;
@@ -144,34 +144,34 @@
     z-index:-1;pointer-events:none;
     background:
       linear-gradient(112deg,
-        rgba(251,244,230,0.96) 0%,
-        rgba(251,244,230,0.88) 22%,
-        rgba(251,244,230,0.55) 52%,
-        rgba(251,244,230,0.18) 80%,
+        rgba(251,244,230,0.98) 0%,
+        rgba(251,244,230,0.92) 22%,
+        rgba(251,244,230,0.65) 52%,
+        rgba(251,244,230,0.25) 80%,
         rgba(251,244,230,0) 100%);
   }
 
   h1.title{
     font-family:'Space Grotesk',sans-serif;font-weight:700;
-    font-size:clamp(46px, 6.2vw, 102px);line-height:0.95;letter-spacing:-0.03em;
+    font-size:clamp(54px, 7vw, 114px);line-height:0.95;letter-spacing:-0.03em;
     color:var(--ink);
   }
   h1.title em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--apricot-deep);letter-spacing:-0.02em}
   h2.title{
     font-family:'Space Grotesk',sans-serif;font-weight:700;
-    font-size:clamp(40px, 5.2vw, 78px);line-height:1.0;letter-spacing:-0.025em;
+    font-size:clamp(52px, 6.2vw, 92px);line-height:1.0;letter-spacing:-0.025em;
     color:var(--ink);
   }
   h2.title em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--apricot-deep)}
   h3.title{
     font-family:'Space Grotesk',sans-serif;font-weight:600;
-    font-size:clamp(28px, 3.2vw, 44px);line-height:1.05;letter-spacing:-0.02em;
+    font-size:clamp(36px, 3.8vw, 54px);line-height:1.05;letter-spacing:-0.02em;
     color:var(--ink);
   }
 
   .lede{
     font-family:'Inter',sans-serif;font-weight:400;
-    font-size:clamp(16px, 1.2vw, 20.5px);line-height:1.5;
+    font-size:clamp(20px, 1.6vw, 26px);line-height:1.55;
     color:var(--ink-soft);max-width:46ch;margin-top:18px;
   }
   .lede strong{color:var(--ink);font-weight:600}
@@ -787,38 +787,69 @@
 
     <!-- ============== SLIDE 5 — ORGANIC OUTPUT ============== -->
     <section class="slide" data-slide="5" data-layout="">
+      <!-- Virtual Cursor -->
+      <div id="virtualCursor" style="position:absolute; width:30px; height:30px; pointer-events:none; z-index:9999; opacity:0; transform:translate(0, 0); transform-origin: top left; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 3V17.5L9.2 13.2L14.5 21L17.5 19L12.2 11.2L17.5 10.5L4.5 3Z" fill="#1A1A1A" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
       <div class="slide-inner">
         <div>
           <div class="eyebrow">Organic Output</div>
           <h2 class="title">Reels &amp;<br><em>carousels.</em></h2>
-          <p class="lede compact">An integrated approach combining fast-paced vertical video reels and highly-styled educational carousel graphics to maximize student engagement.</p>
+          <p class="lede compact" style="margin-bottom:24px;">An integrated approach combining fast-paced vertical video reels and <span class="highlight-text" style="position:relative; display:inline-block; font-weight:600; color:var(--ink);">highly-styled educational carousel graphics<span class="highlight-bg" style="position:absolute; inset:0; background:rgba(232,154,120,0.38); border-radius:4px; transform:scaleX(0); transform-origin:left; z-index:-1;"></span></span> to maximize student engagement.</p>
+          
+          <div style="width:100%">
+            <div class="caption" style="margin-bottom:6px">Video Reels (CapCut &amp; iPhone)</div>
+            <div class="reel-row tight" id="reelRow" style="margin-top:0">
+              <div class="reel" data-reel="0" data-src="media/reel1.mp4"><video src="media/reel1.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 1</div></div>
+              <div class="reel" data-reel="1" data-src="media/reel2.mp4"><video src="media/reel2.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 2</div></div>
+              <div class="reel" data-reel="2" data-src="media/reel3.mp4"><video src="media/reel3.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 3</div></div>
+              <div class="reel" data-reel="3" data-src="media/reel4.mp4"><video src="media/reel4.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 4</div></div>
+            </div>
+          </div>
         </div>
-        <div class="right-col">
-          <div style="display:flex;flex-direction:column;gap:18px;width:100%">
-            <div>
-              <div class="caption" style="margin-bottom:6px">Video Reels (CapCut &amp; iPhone)</div>
-              <div class="reel-row tight" id="reelRow" style="margin-top:0">
-                <div class="reel" data-reel="0" data-src="media/reel1.mp4"><video src="media/reel1.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 1</div></div>
-                <div class="reel" data-reel="1" data-src="media/reel2.mp4"><video src="media/reel2.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 2</div></div>
-                <div class="reel" data-reel="2" data-src="media/reel3.mp4"><video src="media/reel3.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 3</div></div>
-                <div class="reel" data-reel="3" data-src="media/reel4.mp4"><video src="media/reel4.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 4</div></div>
+
+        <div class="right-col" style="height:100%; display:flex; align-items:center; justify-content:center; padding:10px 0;">
+          <!-- Large Interactive Carousel -->
+          <div class="glass-carousel" style="position:relative; width:100%; max-width:480px; aspect-ratio:4/3; border-radius:24px; overflow:hidden; border:1.5px solid rgba(255,255,255,0.6); box-shadow:0 15px 35px rgba(0,0,0,0.12); background:rgba(255,255,255,0.1); transition:transform 300ms ease, box-shadow 300ms ease;">
+            <!-- Carousel Images wrapper -->
+            <div class="carousel-track" style="position:relative; width:100%; height:100%;">
+              <div class="carousel-slide active" style="position:absolute; inset:0; opacity:1; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 1">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-1.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 2">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-2.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 3">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-3.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 4">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-4.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 5">
               </div>
             </div>
-            <div>
-              <div class="caption" style="margin-bottom:6px">Graphic Carousels</div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
-                <div class="carousel-card" style="border:1px solid rgba(255,255,255,0.4);border-radius:12px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.08);aspect-ratio:4/3;position:relative;cursor:pointer;transition:transform 240ms ease">
-                  <img src="media/post1.jpg" style="width:100%;height:100%;object-fit:cover" alt="Carousel 1">
-                  <div style="position:absolute;bottom:4px;left:6px;right:6px;font-family:'Space Grotesk',sans-serif;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.8);letter-spacing:0.05em;text-transform:uppercase">Post 1</div>
-                </div>
-                <div class="carousel-card" style="border:1px solid rgba(255,255,255,0.4);border-radius:12px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.08);aspect-ratio:4/3;position:relative;cursor:pointer;transition:transform 240ms ease">
-                  <img src="media/post2.jpg" style="width:100%;height:100%;object-fit:cover" alt="Carousel 2">
-                  <div style="position:absolute;bottom:4px;left:6px;right:6px;font-family:'Space Grotesk',sans-serif;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.8);letter-spacing:0.05em;text-transform:uppercase">Post 2</div>
-                </div>
-                <div class="carousel-card" style="border:1px solid rgba(255,255,255,0.4);border-radius:12px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.08);aspect-ratio:4/3;position:relative;cursor:pointer;transition:transform 240ms ease">
-                  <img src="media/post3.jpg" style="width:100%;height:100%;object-fit:cover" alt="Carousel 3">
-                  <div style="position:absolute;bottom:4px;left:6px;right:6px;font-family:'Space Grotesk',sans-serif;font-size:9px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.8);letter-spacing:0.05em;text-transform:uppercase">Post 3</div>
-                </div>
+
+            <!-- Frosted glass controls -->
+            <button class="carousel-btn prev-btn" aria-label="Previous Slide" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.4); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); transition:background 200ms, transform 200ms; z-index:2; padding:0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button class="carousel-btn next-btn" aria-label="Next Slide" style="position:absolute; right:16px; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.4); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); transition:background 200ms, transform 200ms; z-index:2; padding:0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <!-- Indicators and title -->
+            <div style="position:absolute; bottom:16px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; z-index:2;">
+              <span class="carousel-counter" style="font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:700; color:var(--ink); background:rgba(255,255,255,0.5); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:4px 12px; border-radius:20px; border:1px solid rgba(255,255,255,0.3);">1 / 5</span>
+              <div class="carousel-dots" style="display:flex; gap:8px;">
+                <div class="carousel-dot active" style="width:8px; height:8px; border-radius:50%; background:var(--ink); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
               </div>
             </div>
           </div>
@@ -930,25 +961,33 @@
     </section>
 
     <!-- ============== SLIDE 10 — SOFT SKILLS DEVELOPED ============== -->
-    <section class="slide" data-slide="10" data-layout="">
+    <section class="slide" data-slide="10" data-layout="split-narrow">
       <div class="slide-inner">
         <div>
           <div class="eyebrow">Soft Skills Developed</div>
           <h2 class="title">Time &amp;<br><em>adaptability.</em></h2>
-          <p class="lede">Placement events required strong personal accountability and rapid emergency management.</p>
+          <p class="lede" style="margin-bottom:20px;">Placement events required strong personal accountability and rapid emergency management.</p>
+          
+          <div style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+            <div class="pillar" style="padding:14px 20px; border-radius:16px;">
+              <div class="ph" style="margin-bottom:6px;"><span>1</span> Time</div>
+              <h3 class="title" style="font-size:18px; margin-bottom:4px;">Scheduling</h3>
+              <p style="font-size:14px; line-height:1.4; margin:0;">Corrected initial workflow delays to deliver edited videos in a timely manner.</p>
+            </div>
+            <div class="pillar" style="padding:14px 20px; border-radius:16px;">
+              <div class="ph" style="margin-bottom:6px;"><span>2</span> Adapt</div>
+              <h3 class="title" style="font-size:18px; margin-bottom:4px;">Resilience</h3>
+              <p style="font-size:14px; line-height:1.4; margin:0;">Handled the April Open Day alone with a broken phone, switching devices and setting up a gimbal to maintain quality.</p>
+            </div>
+          </div>
         </div>
         <div class="right-col">
-          <div class="pillars" style="grid-template-columns:repeat(2,1fr);gap:18px;max-width:560px;margin-left:auto;text-align:left">
-            <div class="pillar" style="padding:20px">
-              <div class="ph"><span>1</span> Time</div>
-              <h3 class="title" style="font-size:18px;margin-bottom:6px">Scheduling</h3>
-              <p style="font-size:13px;line-height:1.4">Corrected initial workflow delays to deliver edited videos in a timely manner.</p>
-            </div>
-            <div class="pillar" style="padding:20px">
-              <div class="ph"><span>2</span> Adapt</div>
-              <h3 class="title" style="font-size:18px;margin-bottom:6px">Resilience</h3>
-              <p style="font-size:13px;line-height:1.4">Handled the April Open Day alone with a broken phone, switching devices and setting up a gimbal to maintain quality.</p>
-            </div>
+          <div class="hero-media">
+            <video src="media/sdg_run_recap.mp4" muted playsinline preload="metadata" loop></video>
+          </div>
+          <div class="hero-meta">
+            <div class="l">SDG 8 Run Recap Video</div>
+            <div class="r">Event Coverage</div>
           </div>
         </div>
       </div>
@@ -2675,29 +2714,181 @@
         else { v.pause(); overlay.style.opacity = 1; }
       });
     });
-    // Auto-pause reels when leaving slide 4
+    // Auto-pause reels when leaving slide 5
     function pauseAllReels(){
       document.querySelectorAll('.reel video').forEach(v => { v.pause(); v.currentTime = 0; });
       document.querySelectorAll('.reel .reel-play').forEach(o => o.style.opacity = 1);
     }
+
+    // -------- Slide 5 Carousel logic --------
+    (function initCarousel(){
+      const slide = document.querySelector('.slide[data-slide="5"]');
+      if (!slide) return;
+      const carousel = slide.querySelector('.glass-carousel');
+      if (!carousel) return;
+      
+      const cSlides = carousel.querySelectorAll('.carousel-slide');
+      const dots = carousel.querySelectorAll('.carousel-dot');
+      const counter = carousel.querySelector('.carousel-counter');
+      const prevBtn = carousel.querySelector('.prev-btn');
+      const nextBtn = carousel.querySelector('.next-btn');
+      let currentIndex = 0;
+      
+      function showSlide(idx) {
+        if (idx < 0) idx = cSlides.length - 1;
+        if (idx >= cSlides.length) idx = 0;
+        currentIndex = idx;
+        
+        cSlides.forEach((s, i) => {
+          s.style.opacity = (i === idx) ? '1' : '0';
+          if (i === idx) s.classList.add('active');
+          else s.classList.remove('active');
+        });
+        
+        dots.forEach((d, i) => {
+          if (i === idx) d.classList.add('active');
+          else d.classList.remove('active');
+          d.style.background = (i === idx) ? 'var(--ink)' : 'rgba(0,0,0,0.2)';
+        });
+        
+        if (counter) {
+          counter.textContent = `${idx + 1} / ${cSlides.length}`;
+        }
+      }
+      
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showSlide(currentIndex - 1);
+      });
+      
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showSlide(currentIndex + 1);
+      });
+      
+      dots.forEach((d, i) => {
+        d.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showSlide(i);
+        });
+      });
+      
+      window.nextCarouselSlide = function() {
+        showSlide(currentIndex + 1);
+      };
+      
+      window.resetCarousel = function() {
+        showSlide(0);
+      };
+    })();
+
+    // -------- Slide 5 Virtual Cursor & Text Highlight GSAP Animation --------
+    let virtualCursorTL = null;
+    function runVirtualCursorAnimation() {
+      if (virtualCursorTL) virtualCursorTL.kill();
+      
+      const slide = document.querySelector('.slide[data-slide="5"]');
+      const cursor = document.getElementById('virtualCursor');
+      const highlightBg = slide ? slide.querySelector('.highlight-bg') : null;
+      const highlightText = slide ? slide.querySelector('.highlight-text') : null;
+      const carousel = slide ? slide.querySelector('.glass-carousel') : null;
+      const nextBtn = carousel ? carousel.querySelector('.next-btn') : null;
+      
+      if (!slide || !cursor || !highlightBg || !highlightText || !carousel || !nextBtn) return;
+      
+      gsap.killTweensOf([cursor, highlightBg, carousel]);
+      gsap.set(cursor, { opacity: 0, x: 0, y: 0, scale: 1 });
+      gsap.set(highlightBg, { scaleX: 0 });
+      gsap.set(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)" });
+      
+      const slideRect = slide.getBoundingClientRect();
+      const textRect = highlightText.getBoundingClientRect();
+      const nextBtnRect = nextBtn.getBoundingClientRect();
+      
+      const startX = textRect.left - slideRect.left;
+      const startY = textRect.top - slideRect.top + textRect.height / 2;
+      
+      const endX = textRect.right - slideRect.left;
+      const endY = textRect.top - slideRect.top + textRect.height / 2;
+      
+      const btnX = nextBtnRect.left - slideRect.left + nextBtnRect.width / 2;
+      const btnY = nextBtnRect.top - slideRect.top + nextBtnRect.height / 2;
+      
+      virtualCursorTL = gsap.timeline({ delay: 0.8 });
+      
+      virtualCursorTL.set(cursor, { x: slideRect.width - 50, y: slideRect.height - 50, opacity: 0 })
+        .to(cursor, { opacity: 1, x: startX, y: startY, duration: 1.4, ease: "power2.out" })
+        .to(cursor, { x: endX, y: endY, duration: 1.2, ease: "power1.inOut" })
+        .to(highlightBg, { scaleX: 1, duration: 1.2, ease: "power1.inOut" }, "<")
+        .to({}, { duration: 0.4 })
+        .to(cursor, { x: btnX, y: btnY, duration: 1.2, ease: "power2.out" })
+        .to(carousel, { scale: 1.05, boxShadow: "0 25px 55px rgba(0,0,0,0.2)", duration: 0.4, ease: "power2.out" }, "-=0.3")
+        .to(cursor, { scale: 0.75, duration: 0.15 })
+        .call(() => {
+          if (window.nextCarouselSlide) window.nextCarouselSlide();
+        })
+        .to(cursor, { scale: 1, duration: 0.15 })
+        .to({}, { duration: 0.8 })
+        .to(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)", duration: 0.5, ease: "power2.out" })
+        .to(cursor, { x: slideRect.width - 50, y: slideRect.height - 50, opacity: 0, duration: 1.0, ease: "power2.in" }, "-=0.3")
+        .to(highlightBg, { scaleX: 0, duration: 0.8, ease: "power2.out" }, "-=0.8");
+    }
+    
+    function resetVirtualCursorAnimation() {
+      if (virtualCursorTL) {
+        virtualCursorTL.kill();
+        virtualCursorTL = null;
+      }
+      const slide = document.querySelector('.slide[data-slide="5"]');
+      const cursor = document.getElementById('virtualCursor');
+      const highlightBg = slide ? slide.querySelector('.highlight-bg') : null;
+      const carousel = slide ? slide.querySelector('.glass-carousel') : null;
+      
+      if (cursor) gsap.set(cursor, { opacity: 0 });
+      if (highlightBg) gsap.set(highlightBg, { scaleX: 0 });
+      if (carousel) gsap.set(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)" });
+      if (window.resetCarousel) window.resetCarousel();
+    }
+
     const origSet = setActive;
     setActive = function(idx){
       origSet(idx);
       if(idx !== 5) pauseAllReels();
+      
+      // Auto-play/pause hero videos in Slide 6 and Slide 10
+      slides.forEach((s, i) => {
+        const video = s.querySelector('.hero-media video');
+        if (video) {
+          if (i === idx) {
+            video.currentTime = 0;
+            video.play().catch(err => console.log("Video auto-play blocked: ", err));
+          } else {
+            video.pause();
+            video.currentTime = 0;
+          }
+        }
+      });
+
+      // Virtual Cursor trigger for Slide 5
+      if (idx === 5) {
+        setTimeout(runVirtualCursorAnimation, 600);
+      } else {
+        resetVirtualCursorAnimation();
+      }
+
       // Animate KPI numbers on the active slide (counters)
       const activeSlide = slides[idx];
       if(activeSlide){
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         activeSlide.querySelectorAll('.num').forEach(el => {
           const raw = el.textContent.trim();
-          // Parse prefix (e.g. "#"), numeric body (commas, decimals), suffix (e.g. "+", "M")
           const m = raw.match(/^([^\d\.]*)([\d,\.]+)([^\d\.]*)$/);
           if(!m) return;
           const prefix = m[1] || '';
           const body = parseFloat(m[2].replace(/,/g, ''));
           const suffix = m[3] || '';
           if(isNaN(body)) return;
-          if(reduce){ return; } // leave value as-is
+          if(reduce){ return; }
           el.dataset.num = raw;
           el.textContent = prefix + '0' + suffix;
           const obj = { v: 0 };
