@@ -1,0 +1,3441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beyond the Algorithm — Yehia Salem</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='%23E89A78' stroke='%231A1A1A' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Playfair+Display:ital,wght@1,500;1,700&display=swap" rel="stylesheet">
+<style>
+  /* ===========================================================
+     BUE palette — apricot / cream / white / blonde (the campus
+     is rendered in 3D with this exact set; the HUD is a paper
+     layer laid on top of the scene)
+     =========================================================== */
+  :root{
+    --apricot: #F4B89B;
+    --apricot-deep: #E89A78;
+    --cream:   #F5EDDF;
+    --blonde:  #E8DCC4;
+    --paper:   #FFFFFF;
+    --sand:    #DCC8A6;
+    --ink:     #1A1A1A;
+    --ink-soft:#5A5249;
+    --ink-mute:#8A8275;
+    --rule:    #1A1A1A;
+    --sky:     #B8D4E3;
+    --sky-2:   #FFE4C4;
+    --shadow:  rgba(26,26,26,0.08);
+    --shadow-2:rgba(26,26,26,0.16);
+  }
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#F5EDDF;color:var(--ink);font-family:'Inter',-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body{position:relative}
+
+  /* 3D canvas — the entire page background */
+  #scene{
+    position:fixed;inset:0;width:100%;height:100%;
+    display:block;z-index:0;
+  }
+  /* Warm sun-haze gradient over canvas, sells the bright daytime feel */
+  .sky-tint{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(ellipse 60% 50% at 80% 12%, rgba(255,228,196,0.55) 0%, rgba(255,228,196,0) 60%),
+      radial-gradient(ellipse 90% 70% at 20% 90%, rgba(184,212,227,0.30) 0%, rgba(184,212,227,0) 65%);
+    mix-blend-mode:multiply;
+  }
+
+  /* ===========================================================
+     HUD chrome (top bar, page counter, brand stamp)
+     =========================================================== */
+  .hud{
+    position:fixed;top:0;left:0;right:0;z-index:30;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:22px 32px;pointer-events:none;
+    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:500;
+    letter-spacing:0.18em;text-transform:uppercase;color:var(--ink);
+  }
+  .hud .brand{display:flex;align-items:center;gap:10px;pointer-events:auto}
+  .hud .brand-dot{
+    width:8px;height:8px;background:var(--apricot-deep);
+    border-radius:50%;
+    box-shadow:0 0 8px var(--apricot-deep);
+  }
+  .hud .counter{font-variant-numeric:tabular-nums;letter-spacing:0.12em}
+  .hud .counter b{font-weight:700}
+  .hud .counter span{color:var(--ink-mute);margin:0 4px}
+
+  /* ===========================================================
+     Slide stage — each .slide is a full-viewport HTML layer
+     that fades in/out as the camera moves through the campus
+     =========================================================== */
+  .stage{position:fixed;inset:0;z-index:10;pointer-events:none}
+  .slide{
+    position:absolute;
+    top:50%;left:50%;
+    transform:translate(-50%, -46%) scale(0.97);
+    width:min(92vw, 163vh);
+    height:min(92vh, 57.5vw);
+    aspect-ratio:16/9;
+    background:rgba(255, 255, 255, 0.42); /* Highly translucent liquid glass */
+    backdrop-filter:blur(20px) saturate(190%); /* Medium blur and high saturation */
+    -webkit-backdrop-filter:blur(20px) saturate(190%);
+    border:1.5px solid rgba(255, 255, 255, 0.55); /* Thicker white glass edge highlight */
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.18), inset 0 0 0 2px rgba(255, 255, 255, 0.45); /* Deep iOS-style drop shadow */
+    border-radius:32px; /* Smooth rounded corners */
+    padding:45px 55px; /* Spacious layout with optimized spacing */
+    opacity:0;visibility:hidden;
+    transition:opacity 600ms ease, transform 600ms cubic-bezier(0.16, 1, 0.3, 1), visibility 600ms;
+    pointer-events:none;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    overflow:hidden;
+  }
+  .slide[data-active="true"]{
+    opacity:1;visibility:visible;pointer-events:auto;
+    transform:translate(-50%, -50%) scale(1);
+  }
+
+  /* Default 2-column grid: text-left, content-right (or full-bleed) */
+  .slide-inner{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
+    gap:56px;align-items:center;width:100%;height:100%;
+  }
+  .slide[data-layout="center"] .slide-inner{
+    grid-template-columns:1fr;justify-items:center;text-align:center;
+    align-content:center;
+  }
+  .slide[data-layout="full"] .slide-inner{
+    grid-template-columns:1fr;align-content:center;
+  }
+  .slide[data-layout="split-narrow"] .slide-inner{
+    grid-template-columns:minmax(0,0.95fr) minmax(0,1.15fr); /* Adjusted to balance text and video players */
+    align-items:center;
+  }
+
+  /* Headline + supporting copy */
+  .eyebrow{
+    font-family:'Space Grotesk',sans-serif;font-size:14px;font-weight:600;
+    letter-spacing:0.32em;text-transform:uppercase;
+    color:var(--apricot-deep);margin-bottom:20px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .eyebrow::before{content:"";width:24px;height:1.5px;background:var(--apricot-deep);display:inline-block}
+
+  /* Paper haze — lifts the left text column off the 3D scene on slides
+     where a palm tree or building sits behind the eyebrow. Editorial
+     "newspaper page" feel: solid at the left edge, fading right. */
+  .slide[data-slide="1"] .slide-inner > div:first-child,
+  .slide[data-slide="2"] .slide-inner > div:first-child,
+  .slide[data-slide="3"] .slide-inner > div:first-child,
+  .slide[data-slide="4"] .slide-inner > div:first-child,
+  .slide[data-slide="5"] .slide-inner > div:first-child,
+  .slide[data-slide="6"] .slide-inner > div:first-child,
+  .slide[data-slide="7"] .slide-inner > div:first-child,
+  .slide[data-slide="8"] .slide-inner > div:first-child,
+  .slide[data-slide="9"] .slide-inner > div:first-child,
+  .slide[data-slide="10"] .slide-inner > div:first-child,
+  .slide[data-slide="11"] .slide-inner > div:first-child{
+    position:relative;isolation:isolate;
+  }
+  .slide[data-slide="1"] .slide-inner > div:first-child::before,
+  .slide[data-slide="2"] .slide-inner > div:first-child::before,
+  .slide[data-slide="3"] .slide-inner > div:first-child::before,
+  .slide[data-slide="4"] .slide-inner > div:first-child::before,
+  .slide[data-slide="5"] .slide-inner > div:first-child::before,
+  .slide[data-slide="6"] .slide-inner > div:first-child::before,
+  .slide[data-slide="7"] .slide-inner > div:first-child::before,
+  .slide[data-slide="8"] .slide-inner > div:first-child::before,
+  .slide[data-slide="9"] .slide-inner > div:first-child::before,
+  .slide[data-slide="10"] .slide-inner > div:first-child::before,
+  .slide[data-slide="11"] .slide-inner > div:first-child::before{
+    content:"";position:absolute;
+    top:-40px;left:-90px;right:-60px;bottom:-50px;
+    z-index:-1;pointer-events:none;
+    background:
+      linear-gradient(112deg,
+        rgba(251,244,230,0.96) 0%,
+        rgba(251,244,230,0.90) 25%,
+        rgba(251,244,230,0.65) 55%,
+        rgba(251,244,230,0.20) 80%,
+        rgba(251,244,230,0) 100%);
+    border-radius: 32px 0 0 32px;
+  }
+
+  h1.title{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(54px, 7vw, 114px);line-height:0.95;letter-spacing:-0.03em;
+    color:var(--ink);
+  }
+  h1.title em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--apricot-deep);letter-spacing:-0.02em}
+  h2.title{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(52px, 6.2vw, 92px);line-height:1.0;letter-spacing:-0.025em;
+    color:var(--ink);
+  }
+  h2.title em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--apricot-deep)}
+  h3.title{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:clamp(36px, 3.8vw, 54px);line-height:1.05;letter-spacing:-0.02em;
+    color:var(--ink);
+  }
+
+  .lede{
+    font-family:'Inter',sans-serif;font-weight:400;
+    font-size:clamp(20px, 1.6vw, 26px);line-height:1.55;
+    color:var(--ink-soft);max-width:54ch;margin-top:18px;
+  }
+  .lede strong{color:var(--ink);font-weight:600}
+  .lede.compact{max-width:44ch}
+
+  /* Small caption (data labels, footnotes) */
+  .caption{font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink-mute);font-weight:600}
+  .byline{margin-top:24px;display:flex;align-items:center;gap:14px;color:var(--ink-soft);font-size:14px}
+  .byline-rule{width:36px;height:1.5px;background:var(--ink);display:inline-block}
+
+  /* ===========================================================
+     Content blocks — stats, pills, lists, split columns, reels
+     =========================================================== */
+  .stats{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:0;
+    border-top:1px solid rgba(26,26,26,0.12);border-bottom:1px solid rgba(26,26,26,0.12);
+    margin-top:28px;
+  }
+  .stat{padding:26px 26px 24px;border-right:1px solid rgba(26,26,26,0.12)}
+  .stat:last-child{border-right:none}
+  .stat .num{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:clamp(54px, 7.5vw, 108px);line-height:0.9;letter-spacing:-0.04em;
+    color:var(--ink);
+  }
+  .stat .num em{font-style:normal;color:var(--apricot-deep)}
+  .stat .lab{font-size:14px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;margin-top:12px}
+
+  .pillars{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:28px;
+  }
+  .pillar{
+    border:1px solid rgba(255,255,255,0.45);
+    background:rgba(255,255,255,0.28);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-radius:24px;
+    padding:28px 28px 30px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(255,255,255,0.2);
+    transition:transform 300ms ease, box-shadow 300ms ease;
+  }
+  .pillar:hover{
+    transform:translateY(-4px);
+    box-shadow:0 20px 40px rgba(0,0,0,0.1), inset 0 0 0 1px rgba(255,255,255,0.3);
+  }
+  .pillar .ph{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;
+    letter-spacing:0.22em;text-transform:uppercase;color:var(--apricot-deep);
+    margin-bottom:18px;display:flex;align-items:center;gap:10px;
+  }
+  .pillar .ph span{
+    width:24px;height:24px;background:var(--apricot-deep);
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:700;color:var(--paper);
+    border-radius:50%;
+  }
+  .pillar h3.title{font-size:clamp(26px, 2.5vw, 38px);margin-bottom:12px}
+  .pillar p{font-size:17.5px;line-height:1.55;color:var(--ink-soft)}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+  .grid-2 .col h3.title{margin-bottom:14px}
+  .grid-2 .col p{font-size:14px;line-height:1.6;color:var(--ink-soft)}
+  .grid-2 .col ul{list-style:none;margin-top:12px}
+  .grid-2 .col li{
+    font-size:16px;line-height:1.5;color:var(--ink);padding:8px 0;
+    border-bottom:1px solid rgba(26,26,26,0.12);
+    display:flex;gap:12px;
+  }
+  .grid-2 .col li::before{
+    content:"";flex:0 0 auto;width:8px;height:8px;background:var(--apricot-deep);
+    border:1px solid rgba(255,255,255,0.5);border-radius:50%;margin-top:8px;
+  }
+  .col-tag{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:10px;
+    letter-spacing:0.28em;text-transform:uppercase;
+    color:var(--paper);background:var(--ink);padding:5px 9px;display:inline-block;margin-bottom:14px;
+  }
+  .col-tag.alt{background:var(--apricot-deep);color:var(--paper)}
+
+  .pills{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .pill{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:16px;letter-spacing:0.04em;
+    padding:12px 22px;
+    border:1px solid rgba(255,255,255,0.45);
+    background:rgba(255,255,255,0.28);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border-radius:14px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.04);
+    display:inline-flex;align-items:center;gap:10px;
+  }
+  .pill .pill-dot{width:8px;height:8px;background:var(--apricot-deep);border-radius:50%}
+  .pill .pill-num{font-variant-numeric:tabular-nums;color:var(--apricot-deep)}
+
+  .quote-card{
+    border:1px solid rgba(255,255,255,0.5);
+    background:rgba(255,255,255,0.28);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-radius:24px;
+    box-shadow:0 15px 35px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(255,255,255,0.2);
+    padding:36px 38px;margin-top:28px;max-width:62ch;
+    position:relative;
+  }
+  .quote-card::before{
+    content:"\201C";position:absolute;top:-22px;left:18px;
+    font-family:'Playfair Display',serif;font-size:94px;line-height:1;
+    color:var(--apricot-deep);padding:0 10px;
+  }
+  .quote-card p{
+    font-family:'Playfair Display',serif;font-style:italic;font-weight:500;
+    font-size:clamp(22px, 1.8vw, 29px);line-height:1.45;color:var(--ink);
+  }
+  .quote-card .attrib{
+    font-family:'Space Grotesk',sans-serif;font-style:normal;font-weight:600;
+    font-size:13px;letter-spacing:0.18em;text-transform:uppercase;
+    color:var(--ink-mute);margin-top:20px;
+  }
+
+  /* Reel row used on slide 4 */
+  .reel-row{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px;
+  }
+  .reel{
+    position:relative;aspect-ratio:9/16;background:var(--blonde);
+    border:1px solid rgba(255,255,255,0.4);border-radius:16px;
+    box-shadow:0 12px 30px rgba(0,0,0,0.12);
+    overflow:hidden;cursor:pointer;
+    transition:transform 300ms ease, box-shadow 300ms ease;
+  }
+  .reel video{width:100%;height:100%;object-fit:cover;display:block}
+  .reel .reel-play{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:rgba(26,26,26,0.18);transition:background 200ms;
+  }
+  .reel:hover .reel-play{background:rgba(26,26,26,0.32)}
+  .reel .reel-play .tri{
+    width:0;height:0;border-left:18px solid var(--paper);
+    border-top:12px solid transparent;border-bottom:12px solid transparent;
+    margin-left:4px;
+  }
+  .reel .reel-tag{
+    position:absolute;left:8px;bottom:8px;right:8px;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:10px;letter-spacing:0.16em;text-transform:uppercase;
+    color:var(--paper);text-shadow:0 1px 2px rgba(0,0,0,0.5);
+  }
+  .reel-row.tight{gap:10px;margin-top:14px}
+  .reel-row.tight .reel{aspect-ratio:9/16}
+
+  /* Single open-day hero block (vertical 9:16 mobile display) */
+  .hero-media{
+    border:1.5px solid rgba(255,255,255,0.6);background:rgba(255,255,255,0.15);
+    border-radius:24px;box-shadow:0 20px 45px rgba(0,0,0,0.15);
+    overflow:hidden;aspect-ratio:9/16;
+    width:100%;max-width:260px; /* Centered Smartphone display size */
+    margin:0 auto;
+  }
+  .hero-media video{width:100%;height:100%;object-fit:cover;display:block}
+  .hero-meta{margin-top:12px;display:flex;justify-content:space-between;align-items:baseline}
+  .hero-meta .l{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--ink-soft)}
+  .hero-meta .r{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:18px;color:var(--apricot-deep)}
+
+  /* Cover slide has a centered hero — no grid */
+  .cover-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:28px}
+  .cover-eyebrow{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;
+    font-size:12px;letter-spacing:0.36em;text-transform:uppercase;color:var(--apricot-deep);
+    display:flex;align-items:center;gap:14px;
+  }
+  .cover-eyebrow::before{content:"";width:42px;height:1.5px;background:var(--apricot-deep)}
+  .cover-h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(66px, 11vw, 155px);line-height:0.88;letter-spacing:-0.04em;color:var(--ink);text-transform:uppercase}
+  .cover-h1 em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--apricot-deep);text-transform:none;letter-spacing:-0.02em}
+  .cover-meta{display:flex;align-items:flex-end;gap:48px;margin-top:14px;width:100%}
+  .cover-meta .b{border-top:1px solid rgba(26,26,26,0.15);padding-top:14px;flex:1}
+  .cover-meta .b .k{font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--ink-mute);font-weight:600;margin-bottom:6px}
+  .cover-meta .b .v{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:16px;color:var(--ink)}
+
+  /* Closing slide */
+  .closing-h{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(90px, 15vw, 260px);line-height:0.85;letter-spacing:-0.05em;color:var(--ink)}
+  .closing-h em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--apricot-deep)}
+  .contact-row{margin-top:36px;display:flex;flex-wrap:wrap;gap:32px}
+  .contact-row .item{font-size:14px;color:var(--ink-soft);display:flex;flex-direction:column;gap:4px}
+  .contact-row .item .k{font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--ink-mute);font-weight:600}
+  .contact-row .item .v{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:17.5px;color:var(--ink);text-decoration:none}
+
+  /* Slide-specific positioning helpers */
+  .slide .right-col{justify-self:end;text-align:right;width:100%}
+  .slide .right-col .lede{margin-left:auto}
+  .slide .right-col .stats{margin-left:auto}
+  .slide .right-col .eyebrow{justify-content:flex-end}
+  .slide .right-col .eyebrow::before{order:2}
+  .slide .right-col .eyebrow::after{content:"";width:24px;height:1.5px;background:var(--apricot-deep);display:inline-block;order:3}
+
+  .slide[data-layout="full"][data-tone="dark"] .slide-inner{align-content:end}
+  .tone-dark{background:rgba(26,26,26,0.04);border-radius:0}
+
+  /* Card (used for floating content over scene) */
+  .card{
+    background:rgba(255, 255, 255, 0.28);
+    border:1px solid rgba(255,255,255,0.5);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+    border-radius:20px;
+    padding:26px 28px;max-width:46ch;
+    box-shadow:0 15px 40px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(255,255,255,0.25);
+  }
+
+  /* ===========================================================
+     Navigation rail (right side, dots + side text)
+     =========================================================== */
+  .nav-rail{
+    position:fixed;right:24px;top:50%;transform:translateY(-50%);z-index:30;
+    display:flex;flex-direction:column;gap:10px;align-items:flex-end;
+  }
+  .nav-dot{
+    width:38px;height:38px;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.35);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12px;
+    color:var(--ink);backdrop-filter:blur(10px) saturate(120%);
+    -webkit-backdrop-filter:blur(10px) saturate(120%);
+    border-radius:50%;
+    box-shadow:0 4px 12px rgba(0,0,0,0.08);
+    transition:background 200ms, color 200ms, transform 200ms;
+  }
+  .nav-dot:hover{background:rgba(255,255,255,0.6);transform:scale(1.08)}
+  .nav-dot[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+  /* Hoverable media (cursor + subtle lift) */
+  .reel, .thumb, .dribbble, .lane-card, .pillar, .carousel-card{cursor:pointer}
+  .reel:hover, .thumb:hover, .dribbble:hover, .lane-card:hover, .carousel-card:hover{transform:translateY(-2px);box-shadow:0 12px 24px rgba(0,0,0,0.12);}
+  .reel, .thumb, .dribbble, .lane-card, .carousel-card{transition:transform 240ms ease, box-shadow 240ms ease}
+
+  /* Slide content fade-in on waypoint change */
+  .slide .slide-inner{opacity:0;transform:translateY(14px);transition:opacity 520ms ease, transform 520ms cubic-bezier(.2,.7,.2,1)}
+  .slide[data-active="true"] .slide-inner{opacity:1;transform:translateY(0)}
+  /* Slide 5 lede (and any lede near canopy) gets a soft cream halo for legibility */
+  .slide[data-slide="5"] .lede{
+    text-shadow:0 0 14px rgba(255,255,255,0.85), 0 0 28px rgba(255,255,255,0.55);
+  }
+
+  /* Print stylesheet */
+  @media print{
+    html, body{background:#fff !important}
+    .stage, .nav-rail, .hint, .loader, .sky-tint{display:none !important}
+    .slide{
+      position:relative !important;opacity:1 !important;visibility:visible !important;
+      height:auto !important;width:auto !important;page-break-after:always;
+      padding:24px 32px;border:0;
+    }
+    .slide:not([data-active="true"]){display:none !important}
+    .slide-inner{opacity:1 !important;transform:none !important}
+    .nav-rail, .reel video, .hero-media video{display:none !important}
+  }
+
+  /* Bottom hint */
+  .hint{
+    position:fixed;left:32px;bottom:22px;z-index:30;
+    font-family:'Space Grotesk',sans-serif;font-size:12px;font-weight:600;
+    letter-spacing:0.22em;text-transform:uppercase;color:var(--ink-mute);
+    display:flex;align-items:center;gap:10px;pointer-events:none;
+  }
+  .hint .k{
+    display:inline-flex;align-items:center;justify-content:center;
+    border:1px solid rgba(255,255,255,0.4);padding:5px 11px;font-size:10px;
+    background:rgba(255,255,255,0.35);backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+    border-radius:6px;
+    color:var(--ink);
+    box-shadow:0 4px 10px rgba(0,0,0,0.05);
+  }
+
+  /* Bottom Left Slide-Local Sources */
+  .slide-source{
+    position:absolute;left:55px;bottom:24px;z-index:15;
+    font-family:'Space Grotesk',sans-serif;font-size:11px;font-weight:600;
+    letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-soft);
+    display:flex;align-items:center;gap:8px;
+    pointer-events:none;
+    opacity:0.85;
+  }
+  .slide-source .sources-label{
+    border:1px solid rgba(255,255,255,0.4);padding:3px 8px;font-size:8px;
+    background:rgba(26,26,26,0.08);
+    border-radius:4px;
+    color:var(--ink);font-weight:700;letter-spacing:0.08em;
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  }
+
+  /* ===========================================================
+     Loader
+     =========================================================== */
+  .loader{
+    position:fixed;inset:0;z-index:50;background:var(--cream);
+    display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;
+    transition:opacity 500ms ease 200ms, visibility 0s linear 700ms;
+  }
+  .loader[data-done="true"]{opacity:0;visibility:hidden}
+  .loader-mark{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:24px;letter-spacing:-0.02em;color:var(--ink);
+  }
+  .loader-mark em{font-family:'Playfair Display',serif;font-style:italic;color:var(--apricot-deep)}
+  .loader-bar{width:180px;height:2px;background:rgba(26,26,26,0.12);overflow:hidden;position:relative}
+  .loader-bar::after{content:"";position:absolute;left:0;top:0;height:100%;width:40%;background:var(--apricot-deep);animation:loader-slide 1.2s ease-in-out infinite}
+  @keyframes loader-slide{0%{left:-40%}100%{left:100%}}
+
+  /* ===========================================================
+     Reduced motion
+     =========================================================== */
+  @media (prefers-reduced-motion: reduce){
+    .slide{transition:none}
+    .loader-bar::after{animation:none}
+  }
+
+  /* ===========================================================
+     Responsive
+     =========================================================== */
+  @media (max-width: 900px){
+    .slide{padding:32px 24px 60px}
+    .slide-inner{grid-template-columns:1fr;gap:24px}
+    .reel-row{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:1fr}
+    .stat{border-right:none;border-bottom:1px solid rgba(26,26,26,0.12)}
+    .stat:last-child{border-bottom:none}
+    .pillars{grid-template-columns:1fr}
+    .grid-2{grid-template-columns:1fr;gap:24px}
+    .nav-rail{right:12px}
+    .nav-dot{width:26px;height:26px}
+  }
+
+  /* ===========================================================
+     Cinematic Intro Overlay
+     =========================================================== */
+  .intro-overlay {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.25) 0%, rgba(10, 15, 30, 0.8) 100%);
+    opacity: 1; visibility: visible;
+    transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1), visibility 1200ms linear;
+    pointer-events: auto;
+  }
+  .intro-overlay[data-active="false"] {
+    opacity: 0; visibility: hidden; pointer-events: none;
+  }
+  .intro-btn {
+    font-family: 'Space Grotesk', sans-serif; font-size: 15px; font-weight: 700;
+    letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink);
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.5); padding: 20px 48px;
+    border-radius: 30px;
+    display: inline-flex; align-items: center; gap: 14px;
+    cursor: pointer; position: relative; overflow: hidden;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    transition: transform 300ms ease, box-shadow 300ms ease, background 300ms ease, color 300ms ease;
+  }
+  .intro-btn:hover {
+    background: rgba(255, 255, 255, 0.85); color: var(--ink);
+    transform: scale(1.04); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  }
+  .intro-btn:active {
+    transform: scale(0.97); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+  }
+  .intro-btn svg {
+    width: 16px; height: 16px; transition: transform 300ms ease;
+  }
+  .intro-btn:hover svg {
+    transform: translateX(4px);
+  }
+  .intro-instruction {
+    font-family: 'Space Grotesk', sans-serif; font-size: 9px; font-weight: 600;
+    letter-spacing: 0.25em; text-transform: uppercase; color: var(--paper);
+    margin-top: 20px; opacity: 0.75; text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+    animation: pulse-instruction 2s ease-in-out infinite;
+  }
+  @keyframes pulse-instruction {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.85; }
+  }
+
+  /* Presentation UI initially hidden during intro */
+  .hud, .nav-rail, .hint, .cover-wrap {
+    opacity: 0 !important; pointer-events: none !important;
+  }
+
+  .hud {
+    transform: translateY(-20px);
+    transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1) 400ms,
+                transform 1200ms cubic-bezier(0.25, 1, 0.5, 1) 400ms !important;
+  }
+  body[data-ready="true"] .hud {
+    opacity: 1 !important; pointer-events: auto !important;
+    transform: translateY(0) !important;
+  }
+
+  .nav-rail {
+    transform: translateY(-50%) translateX(20px);
+    transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1) 500ms,
+                transform 1200ms cubic-bezier(0.25, 1, 0.5, 1) 500ms !important;
+  }
+  body[data-ready="true"] .nav-rail {
+    opacity: 1 !important; pointer-events: auto !important;
+    transform: translateY(-50%) translateX(0) !important;
+  }
+
+  .hint {
+    transform: translateY(20px);
+    transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1) 600ms,
+                transform 1200ms cubic-bezier(0.25, 1, 0.5, 1) 600ms !important;
+  }
+  body[data-ready="true"] .hint {
+    opacity: 1 !important; pointer-events: auto !important;
+    transform: translateY(0) !important;
+  }
+
+  /* Sources is a special case: only visible when body is ready AND sources data-active is true */
+  .sources {
+    opacity: 0 !important; pointer-events: none !important;
+    transform: translateY(20px);
+    transition: opacity 300ms ease, transform 1200ms cubic-bezier(0.25, 1, 0.5, 1) 600ms !important;
+  }
+  body[data-ready="true"] .sources[data-active="true"] {
+    opacity: 1 !important; pointer-events: auto !important;
+    transform: translateY(0) !important;
+  }
+
+  /* Staggered slide 0 cover elements reveal */
+  .cover-wrap {
+    opacity: 1 !important; pointer-events: auto !important;
+  }
+  .cover-eyebrow {
+    opacity: 0;
+    transform: translateY(15px);
+    transition: opacity 1000ms cubic-bezier(0.25, 1, 0.5, 1) 400ms,
+                transform 1000ms cubic-bezier(0.25, 1, 0.5, 1) 400ms !important;
+  }
+  .cover-h1 {
+    opacity: 0;
+    transform: translateY(25px);
+    transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1) 600ms,
+                transform 1200ms cubic-bezier(0.25, 1, 0.5, 1) 600ms !important;
+  }
+  .cover-meta {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1) 850ms,
+                transform 1200ms cubic-bezier(0.25, 1, 0.5, 1) 850ms !important;
+  }
+  body[data-ready="true"] .cover-eyebrow,
+  body[data-ready="true"] .cover-h1,
+  body[data-ready="true"] .cover-meta {
+    opacity: 1 !important;
+    transform: translateY(0) !important;
+  }
+
+  /* ===========================================================
+     Picture Waterfall Layout (Slide 11)
+     =========================================================== */
+  .waterfall-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    max-height: 480px; /* Fits comfortably within slide padding */
+    overflow: hidden;
+    position: relative;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+    padding: 12px;
+    mask-image: linear-gradient(to bottom, transparent, white 8%, white 92%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, white 8%, white 92%, transparent);
+  }
+
+  .waterfall-column {
+    overflow: hidden;
+    height: 100%;
+    position: relative;
+  }
+
+  .waterfall-track {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .waterfall-item {
+    width: 100%;
+    padding-bottom: 12px; /* Bottom gutter space for calculations */
+  }
+
+  .waterfall-item img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    border-radius: 12px;
+    cursor: pointer;
+    display: block;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(26, 26, 26, 0.06);
+    transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease;
+  }
+
+  .waterfall-item img:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    border-color: rgba(232, 154, 120, 0.5); /* Highlight color on hover */
+    z-index: 10;
+  }
+
+  /* Marquee scrolling animations */
+  .col-up .waterfall-track {
+    animation: waterfallScrollUp 60s linear infinite;
+  }
+
+  .col-down .waterfall-track {
+    animation: waterfallScrollDown 70s linear infinite;
+  }
+
+  /* Pause all animations on hover of the main container */
+  .waterfall-container:hover .waterfall-track {
+    animation-play-state: paused;
+  }
+
+  /* Column 1 is down, column 2 is up, column 3 is down. Vary speed slightly for organic feel */
+  #waterfall-track-1 { animation-duration: 75s; }
+  #waterfall-track-2 { animation-duration: 65s; }
+  #waterfall-track-3 { animation-duration: 85s; }
+
+  @keyframes waterfallScrollUp {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+  }
+
+  @keyframes waterfallScrollDown {
+    0% { transform: translateY(-50%); }
+    100% { transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+  <div class="sky-tint" aria-hidden="true"></div>
+
+  <div class="intro-overlay" id="introOverlay">
+    <button class="intro-btn" id="startBtn">
+      <span>Begin Journey</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+    </button>
+    <div class="intro-instruction">Press Enter or click to explore the BUE campus</div>
+  </div>
+
+  <header class="hud">
+    <div class="brand">
+      <div class="brand-dot" aria-hidden="true"></div>
+      <span>Beyond the Algorithm</span>
+    </div>
+    <div class="counter" id="counter"><b>01</b><span>/</span><span>12</span></div>
+  </header>
+
+  <main class="stage" id="stage">
+
+    <!-- ============== SLIDE 0 — COVER ============== -->
+    <section class="slide" data-slide="0" data-layout="full">
+      <div class="slide-inner" style="align-content:end">
+        <div class="cover-wrap">
+          <div class="cover-eyebrow">Industry-Based FYP · BUE FCMM · 2025/26</div>
+          <h1 class="cover-h1">Beyond<br>the<br><em>algorithm.</em></h1>
+          <div class="cover-meta" style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:100%">
+            <div class="b">
+              <div class="k">Author &amp; ID</div>
+              <div class="v">Yahya Selim (229916)</div>
+            </div>
+            <div class="b">
+              <div class="k">Specialisation &amp; Pathway</div>
+              <div class="v">CMM, Industry Pathway (IMC)</div>
+            </div>
+            <div class="b">
+              <div class="k">Supervisor &amp; Partner</div>
+              <div class="v">Nadia Al Shobaki / SM Industry</div>
+            </div>
+            <div class="b">
+              <div class="k">Role &amp; Placement Host</div>
+              <div class="v">Social Media Content Creator / BUE FCMM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== SLIDE 1 — INTRODUCTION & CONTEXT ============== -->
+    <section class="slide" data-slide="1" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Introduction &amp; Context</div>
+          <h2 class="title">BUE FCMM /<br><em>Mass Media.</em></h2>
+          <p class="lede">My name is <strong>Yahya Selim</strong>, and I was a social media content creator for the Faculty of Communication Mass Media. The Faculty of Communication Mass Media at the British University in Egypt is literally the building we are in.</p>
+        </div>
+        <div class="right-col">
+          <div class="card" style="max-width:100%;margin-left:auto;text-align:left">
+            <div class="caption" style="margin-bottom:10px">The Faculty Environment</div>
+            <p style="font-size:14.5px;line-height:1.6;color:var(--ink-soft);margin-bottom:12px">This is the section of the British University that deals with teaching students how to communicate to the masses, whether it be through:</p>
+            <div class="pills" style="margin-top:0;gap:8px">
+              <div class="pill" style="font-size:12px;padding:6px 12px;border-radius:8px"><span class="pill-dot"></span>Filming &amp; Editing</div>
+              <div class="pill" style="font-size:12px;padding:6px 12px;border-radius:8px"><span class="pill-dot"></span>Marketing &amp; Advertising</div>
+              <div class="pill" style="font-size:12px;padding:6px 12px;border-radius:8px"><span class="pill-dot"></span>Radio &amp; Television</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Faculty of Communication &amp; Mass Media (FCMM), BUE</div>
+    </section>
+
+    <!-- ============== SLIDE 2 — OBJECTIVES & GOALS ============== -->
+    <section class="slide" data-slide="2" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Goals &amp; Objectives</div>
+          <h2 class="title">Promoting the<br><em>faculty.</em></h2>
+          <p class="lede">Essentially, my biggest objective was to create content for the faculty that promoted the faculty, or to help the social media of the faculty perform better.</p>
+        </div>
+        <div class="right-col">
+          <div class="card" style="max-width:100%;margin-left:auto;text-align:left">
+            <div class="caption" style="margin-bottom:12px">My Goals During Placement</div>
+            <ul style="list-style:none;padding:0">
+              <li style="font-size:13.5px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>Events Coverage:</b> Cover events on the ground live.</span>
+              </li>
+              <li style="font-size:13.5px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>TikTok Production:</b> Manage a team of people younger than me.</span>
+              </li>
+              <li style="font-size:13.5px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>Weekly Output:</b> Generate weekly content ideas and carousels.</span>
+              </li>
+              <li style="font-size:13.5px;line-height:1.5;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>Data Analysis:</b> Analyze analytics to find areas for improvement.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> BUE FCMM Social Media Strategy Guidelines (2025/26)</div>
+    </section>
+
+    <!-- ============== SLIDE 3 — CREATIVE METHODOLOGY ============== -->
+    <section class="slide" data-slide="3" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Creative Methodology</div>
+          <h2 class="title">Record, edit,<br>and <em>that's it.</em></h2>
+          <p class="lede">My methodology was simple. Typically, things have to be very quick and done with speed for the sake of ensuring that it's newsworthy and keeps up with modern trends.</p>
+        </div>
+        <div class="right-col">
+          <div class="pillars" style="grid-template-columns:repeat(2,1fr);gap:18px;margin-top:0">
+            <div class="pillar" style="padding:20px">
+              <div class="ph" style="font-size:11px;margin-bottom:8px"><span>1</span> Record</div>
+              <p style="font-size:13px;line-height:1.4">Capture events on-site immediately to preserve timely relevance.</p>
+            </div>
+            <div class="pillar" style="padding:20px">
+              <div class="ph" style="font-size:11px;margin-bottom:8px"><span>2</span> Edit</div>
+              <p style="font-size:13px;line-height:1.4">Process vertical footage rapidly with tight cuts and attention-grabbing hooks in CapCut/Premiere.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Real-Time Video Editing &amp; Mobile-First Content Strategy</div>
+    </section>
+
+    <!-- ============== SLIDE 4 — DATA ANALYSIS METHODOLOGY ============== -->
+    <section class="slide" data-slide="4" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Data Methodology</div>
+          <h2 class="title">Math meets<br><em>mass comm.</em></h2>
+          <p class="lede">I love math and I love data collection. For data analysis, I would gather data manually or using AI to parse engagement and identify patterns.</p>
+        </div>
+        <div class="right-col">
+          <div class="card" style="max-width:100%;margin-left:auto;text-align:left">
+            <div class="caption" style="margin-bottom:12px">AI-Powered Data Parsing</div>
+            <ul style="list-style:none;padding:0">
+              <li style="font-size:13px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>AI Agents:</b> Scanned through posts automatically to gather baseline numbers.</span>
+              </li>
+              <li style="font-size:13px;line-height:1.5;margin-bottom:8px;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>Audience Parsing:</b> Tracked peaks/troughs and identified recurring viewers.</span>
+              </li>
+              <li style="font-size:13px;line-height:1.5;display:flex;gap:8px">
+                <span style="color:var(--apricot-deep)">▪</span>
+                <span><b>Visual Charts:</b> Generated graphs using pie charts to present clear insights.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Gemini &amp; Claude AI Data Auditing &amp; Analytics Parsing</div>
+    </section>
+
+    <!-- ============== SLIDE 5 — ORGANIC OUTPUT ============== -->
+    <section class="slide" data-slide="5" data-layout="">
+      <!-- Virtual Cursor -->
+      <div id="virtualCursor" style="position:absolute; width:46px; height:46px; pointer-events:none; z-index:9999; opacity:0; transform:translate(0, 0); transform-origin: top left; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.3));">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 3V17.5L9.2 13.2L14.5 21L17.5 19L12.2 11.2L17.5 10.5L4.5 3Z" fill="#1A1A1A" stroke="white" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Organic Output</div>
+          <h2 class="title">Reels &amp;<br><em>carousels.</em></h2>
+          <p class="lede compact" style="margin-bottom:24px;">An integrated approach combining fast-paced vertical video reels and <span class="highlight-text" style="position:relative; display:inline-block; font-weight:600; color:var(--ink);">highly-styled educational carousel graphics<span class="highlight-bg" style="position:absolute; inset:0; background:rgba(232,154,120,0.38); border-radius:4px; transform:scaleX(0); transform-origin:left; z-index:-1;"></span></span> to maximize student engagement.</p>
+          
+          <div style="width:100%">
+            <div class="caption" style="margin-bottom:6px">Video Reels (CapCut &amp; iPhone)</div>
+            <div class="reel-row tight" id="reelRow" style="margin-top:0">
+              <div class="reel" data-reel="0" data-src="media/reel1.mp4"><video src="media/reel1.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 1</div></div>
+              <div class="reel" data-reel="1" data-src="media/reel2.mp4"><video src="media/reel2.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 2</div></div>
+              <div class="reel" data-reel="2" data-src="media/reel3.mp4"><video src="media/reel3.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 3</div></div>
+              <div class="reel" data-reel="3" data-src="media/reel4.mp4"><video src="media/reel4.mp4" muted playsinline preload="metadata"></video><div class="reel-play"><div class="tri"></div></div><div class="reel-tag">Reel 4</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col" style="height:100%; display:flex; align-items:center; justify-content:center; padding:10px 0;">
+          <!-- Large Interactive Carousel -->
+          <div class="glass-carousel" style="position:relative; width:100%; max-width:580px; aspect-ratio:4/3; border-radius:24px; overflow:hidden; border:1.5px solid rgba(255,255,255,0.6); box-shadow:0 15px 35px rgba(0,0,0,0.12); background:rgba(255,255,255,0.1); transition:transform 300ms ease, box-shadow 300ms ease; cursor:zoom-in;">
+            <!-- Carousel Images wrapper -->
+            <div class="carousel-track" style="position:relative; width:100%; height:100%;">
+              <div class="carousel-slide active" style="position:absolute; inset:0; opacity:1; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 1">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-1.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 2">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-2.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 3">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-3.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 4">
+              </div>
+              <div class="carousel-slide" style="position:absolute; inset:0; opacity:0; transition:opacity 600ms ease; display:flex; align-items:center; justify-content:center;">
+                <img src="carousel/Artboard 1-4.png" style="width:100%; height:100%; object-fit:contain;" alt="Slide 5">
+              </div>
+            </div>
+
+            <!-- Frosted glass controls -->
+            <button class="carousel-btn prev-btn" aria-label="Previous Slide" style="position:absolute; left:16px; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.4); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); transition:background 200ms, transform 200ms; z-index:2; padding:0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button class="carousel-btn next-btn" aria-label="Next Slide" style="position:absolute; right:16px; top:50%; transform:translateY(-50%); width:44px; height:44px; border-radius:50%; border:1px solid rgba(255,255,255,0.5); background:rgba(255,255,255,0.4); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:var(--ink); cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.1); transition:background 200ms, transform 200ms; z-index:2; padding:0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+
+            <!-- Indicators and title -->
+            <div style="position:absolute; bottom:16px; left:16px; right:16px; display:flex; justify-content:space-between; align-items:center; z-index:2;">
+              <span class="carousel-counter" style="font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:700; color:var(--ink); background:rgba(255,255,255,0.5); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:4px 12px; border-radius:20px; border:1px solid rgba(255,255,255,0.3);">1 / 5</span>
+              <div class="carousel-dots" style="display:flex; gap:8px;">
+                <div class="carousel-dot active" style="width:8px; height:8px; border-radius:50%; background:var(--ink); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+                <div class="carousel-dot" style="width:8px; height:8px; border-radius:50%; background:rgba(0,0,0,0.2); transition:background 200ms; cursor:pointer;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Belch &amp; Belch (2021) Integrated Marketing Communications</div>
+    </section>
+
+    <!-- ============== SLIDE 6 — LIVE OPERATIONS ============== -->
+    <section class="slide" data-slide="6" data-layout="split-narrow">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Live Operations</div>
+          <h2 class="title">April open day:<br><em>solo run.</em></h2>
+          <p class="lede">During the April Open Day, my teammates could not attend, leaving me as the sole creator on-ground. I had to adapt instantly, managing all coverage alone.</p>
+          <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:20px">
+            <div class="stat"><div class="num">1</div><div class="lab">Solo operator</div></div>
+            <div class="stat"><div class="num">1</div><div class="lab">Broken phone</div></div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div class="hero-media">
+            <video src="media/open_day.mp4" muted playsinline preload="metadata" loop></video>
+          </div>
+          <div class="hero-meta" style="max-width:260px; margin:12px auto 0;">
+            <div class="l">Solo Open Day Coverage · April 29</div>
+            <div class="r">iPhone 6S + DJI Gimbal</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Nadia Al Shobaki (2026) Placement Logbook - Direct Supervision</div>
+    </section>
+
+    <!-- ============== SLIDE 7 — TOOLS & TECHNOLOGIES ============== -->
+    <section class="slide" data-slide="7" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Tools &amp; Technologies</div>
+          <h2 class="title">My digital<br><em>ecosystem.</em></h2>
+          <p class="lede">Leveraging industry-standard editing software, mobile stabilization hardware, and AI tools for scripting and analytics.</p>
+        </div>
+        <div class="right-col">
+          <div class="pillars" style="grid-template-columns:repeat(2,1fr);gap:18px;margin-top:0">
+            <div class="pillar" style="padding:16px 20px">
+              <div class="ph" style="font-size:11px;margin-bottom:6px">Creative Suite</div>
+              <h3 class="title" style="font-size:16px;margin-bottom:4px">Premiere &amp; CapCut</h3>
+              <p style="font-size:12px;line-height:1.4">Premiere Pro for heavy edits, transitioning to CapCut for rapid mobile delivery.</p>
+            </div>
+            <div class="pillar" style="padding:16px 20px">
+              <div class="ph" style="font-size:11px;margin-bottom:6px">Hardware</div>
+              <h3 class="title" style="font-size:16px;margin-bottom:4px">iPhone &amp; Gimbal</h3>
+              <p style="font-size:12px;line-height:1.4">Recorded on iPhone 10s Max. Used iPhone 6S with DJI Osmo Mobile Gimbal as an emergency backup.</p>
+            </div>
+            <div class="pillar" style="padding:16px 20px">
+              <div class="ph" style="font-size:11px;margin-bottom:6px">AI Assistants</div>
+              <h3 class="title" style="font-size:16px;margin-bottom:4px">Gemini &amp; Claude</h3>
+              <p style="font-size:12px;line-height:1.4">Used Gemini and Claude for data analysis, parsing viewer retention, and workflow automation.</p>
+            </div>
+            <div class="pillar" style="padding:16px 20px">
+              <div class="ph" style="font-size:11px;margin-bottom:6px">Scripting</div>
+              <h3 class="title" style="font-size:16px;margin-bottom:4px">Wispr Flow</h3>
+              <p style="font-size:12px;line-height:1.4">Utilized speech-to-text AI scripting tools to write creative narration on the fly.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Wispr Flow Scripting &amp; CapCut Mobile Video Production</div>
+    </section>
+
+    <!-- ============== SLIDE 8 — OVERCOMING CHALLENGES ============== -->
+    <section class="slide" data-slide="8" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Overcoming Challenges</div>
+          <h2 class="title">Conquering<br><em>myself.</em></h2>
+          <p class="lede">My biggest challenge was overcoming my own fear of talking to people. Recording people and getting up close in their faces required building massive confidence on-ground.</p>
+        </div>
+        <div class="right-col">
+          <div class="quote-card" style="margin-top:0; max-width:100%;">
+            <p>I frankly don't care about what people think now. I will do what I need to do: record my footage and do my work professionally. That's the point of mass communication: you need to communicate.</p>
+            <div class="attrib">Yahya Selim · Reflection</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Gibbs, G. (1988) Learning by Doing Reflective Cycle (Overcoming Shyness)</div>
+    </section>
+
+    <!-- ============== SLIDE 9 — TECHNICAL SKILLS GAINED ============== -->
+    <section class="slide" data-slide="9" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Hard Skills Gained</div>
+          <h2 class="title">Editing, scripting,<br>&amp; <em>statistics.</em></h2>
+          <p class="lede">Acquired core hard competencies from high-speed vertical video production to data management.</p>
+        </div>
+        <div class="right-col">
+          <ul style="list-style:none;border-top:1px solid rgba(26,26,26,0.12);text-align:left">
+            <li style="padding:12px 0;border-bottom:1px solid rgba(26,26,26,0.12);display:grid;grid-template-columns:54px 1fr;gap:18px;align-items:start">
+              <span style="font-family:'Playfair Display',serif;font-style:italic;color:var(--apricot-deep);font-size:26px;line-height:1">01</span>
+              <div><b>Rapid Video Editing</b><br><span style="color:var(--ink-soft);font-size:13px">Transitioned to CapCut to overcome initial video editing slowness issues.</span></div>
+            </li>
+            <li style="padding:12px 0;border-bottom:1px solid rgba(26,26,26,0.12);display:grid;grid-template-columns:54px 1fr;gap:18px;align-items:start">
+              <span style="font-family:'Playfair Display',serif;font-style:italic;color:var(--apricot-deep);font-size:26px;line-height:1">02</span>
+              <div><b>AI Scriptwriting</b><br><span style="color:var(--ink-soft);font-size:13px">Learned how to script quickly on the fly using Wispr Flow.</span></div>
+            </li>
+            <li style="padding:12px 0;display:grid;grid-template-columns:54px 1fr;gap:18px;align-items:start">
+              <span style="font-family:'Playfair Display',serif;font-style:italic;color:var(--apricot-deep);font-size:26px;line-height:1">03</span>
+              <div><b>Analytics &amp; Statistics</b><br><span style="color:var(--ink-soft);font-size:13px">Parsed complex social analytics using AI alongside traditional Google Sheets and Excel formulas.</span></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Hemann, C. &amp; Burbary, K. (2018) Digital Marketing Analytics</div>
+    </section>
+
+    <!-- ============== SLIDE 10 — SOFT SKILLS DEVELOPED ============== -->
+    <section class="slide" data-slide="10" data-layout="split-narrow">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Soft Skills Developed</div>
+          <h2 class="title">Time &amp;<br><em>adaptability.</em></h2>
+          <p class="lede" style="margin-bottom:20px;">Placement events required strong personal accountability and rapid emergency management.</p>
+          
+          <div style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+            <div class="pillar" style="padding:14px 20px; border-radius:16px;">
+              <div class="ph" style="margin-bottom:6px;"><span>1</span> Time</div>
+              <h3 class="title" style="font-size:18px; margin-bottom:4px;">Scheduling</h3>
+              <p style="font-size:14px; line-height:1.4; margin:0;">Corrected initial workflow delays to deliver edited videos in a timely manner.</p>
+            </div>
+            <div class="pillar" style="padding:14px 20px; border-radius:16px;">
+              <div class="ph" style="margin-bottom:6px;"><span>2</span> Adapt</div>
+              <h3 class="title" style="font-size:18px; margin-bottom:4px;">Resilience</h3>
+              <p style="font-size:14px; line-height:1.4; margin:0;">Handled the April Open Day alone with a broken phone, switching devices and setting up a gimbal to maintain quality.</p>
+            </div>
+          </div>
+        </div>
+        <div class="right-col">
+          <div class="hero-media">
+            <video src="media/sdg_run_recap.mp4" muted playsinline preload="metadata" loop></video>
+          </div>
+          <div class="hero-meta" style="max-width:260px; margin:12px auto 0;">
+            <div class="l">SDG 8 Run Recap Video</div>
+            <div class="r">Event Coverage</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Time Management &amp; Adaptability under Pressure (April Open Day)</div>
+    </section>
+
+    <!-- ============== SLIDE 11 — CONCLUSION & INSIGHTS ============== -->
+    <section class="slide" data-slide="11" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Conclusion &amp; Insights</div>
+          <h2 class="title" style="margin-bottom:28px">Inside the<br><em>social industry.</em></h2>
+          <div style="display:flex; flex-direction:column; gap:20px; text-align:left">
+            <div class="item">
+              <div class="k" style="color:var(--apricot-deep);font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px">Industry Realities</div>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0">Social media is highly demanding. It requires speed, resilience, active communication, and high energy from creators.</p>
+            </div>
+            <div class="item">
+              <div class="k" style="color:var(--apricot-deep);font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px">Career Direction</div>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0">It has steered me to focus on social media as a side project/personal platform rather than a full-time career path.</p>
+            </div>
+            <div class="item">
+              <div class="k" style="color:var(--apricot-deep);font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px">Strong Takeaway</div>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0">Everyone has a brand, and self-promotion is key, but documenting your life adds a special flavor and cements lasting memories.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col" style="height:100%; display:flex; align-items:center; justify-content:center;">
+          <div class="waterfall-container">
+            <div class="waterfall-column col-down">
+              <div class="waterfall-track" id="waterfall-track-1"></div>
+            </div>
+            <div class="waterfall-column col-up">
+              <div class="waterfall-track" id="waterfall-track-2"></div>
+            </div>
+            <div class="waterfall-column col-down">
+              <div class="waterfall-track" id="waterfall-track-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">Source</span> Documentation &amp; Personal Brand Identity for Posterity</div>
+    </section>
+    
+    <!-- ============== SLIDE 12 — CLOSING (THANK YOU) ============== -->
+    <section class="slide" data-slide="12" data-layout="full">
+      <div class="slide-inner" style="align-content:end">
+        <div>
+          <h2 class="closing-h">Thank<br><em>you.</em></h2>
+          <div class="contact-row">
+            <div class="item"><span class="k">Author</span><span class="v">Yahya Selim</span></div>
+            <div class="item"><span class="k">Programme</span><span class="v">BUE FCMM · Communication &amp; Mass Media</span></div>
+            <div class="item"><span class="k">Pathway</span><span class="v">Integrated Marketing Communications (IMC)</span></div>
+            <div class="item"><span class="k">Future Goal</span><span class="v" style="color:var(--apricot-deep)">Interviewing people &amp; adding video commentary</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="nav-rail" id="navRail" aria-label="Slide navigation"></nav>
+
+  <div class="hint">
+    <span class="k">←</span><span class="k">→</span> navigate
+  </div>
+
+  <!-- Unified Media Lightbox Overlay -->
+  <div id="mediaLightbox" style="position:fixed; inset:0; background:rgba(26,26,26,0.65); backdrop-filter:blur(25px); -webkit-backdrop-filter:blur(25px); z-index:99999; display:none; opacity:0; align-items:center; justify-content:center; transition:opacity 400ms ease;">
+    <!-- Close button -->
+    <button id="lightboxClose" aria-label="Close media player" style="position:absolute; top:24px; right:24px; width:52px; height:52px; border-radius:50%; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.15); color:white; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 32px rgba(0,0,0,0.25); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:background 200ms, transform 200ms; padding:0;">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+    <!-- Media wrapper -->
+    <div id="lightboxContent" style="position:relative; max-width:90%; max-height:85%; display:flex; align-items:center; justify-content:center; transform:scale(0.95); transition:transform 400ms cubic-bezier(0.16, 1, 0.3, 1);">
+      <video id="lightboxVideo" style="max-width:100%; max-height:85vh; display:none; border-radius:16px; border:1px solid rgba(255,255,255,0.2); box-shadow:0 30px 70px rgba(0,0,0,0.5); object-fit:contain;" controls playsinline></video>
+      <img id="lightboxImage" style="max-width:100%; max-height:85vh; display:none; border-radius:16px; border:1px solid rgba(255,255,255,0.2); box-shadow:0 30px 70px rgba(0,0,0,0.5); object-fit:contain;" alt="Expanded media">
+    </div>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="loader-mark">Beyond <em>the</em> algorithm</div>
+    <div class="loader-bar" aria-hidden="true"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script>
+  /* ===========================================================
+     BUE CAMPUS 3D — Low-poly matte, apricot/cream/white palette.
+     One scene, one world; the camera moves through it per slide.
+     =========================================================== */
+  (() => {
+    'use strict';
+
+    // -------- BUE palette — accurate campus colors from reference photos --------
+    const PAL = {
+      // Primary building colors (from reference photos)
+      coralRed:       0xC85A4A,  // Main building wall red/terracotta
+      coralLight:     0xD4766A,  // Lighter red accent
+      salmonPink:     0xE8998A,  // Lighter salmon for facades
+      cream:          0xF5EDDF,  // Cream trim
+      creamWarm:      0xF0E4CE,  // Warm cream panels
+      yellowPanel:    0xE8D490,  // Yellow/gold facade panels (faculty buildings)
+      yellowMuted:    0xDBC87A,  // Muted gold
+      blonde:         0xE8DCC4,  // Light stone
+      paper:          0xFFFDF8,  // White trim, columns, balustrades
+      sand:           0xDCC8A6,  // Ground
+      sandLight:      0xEBD9B8,  // Inner courtyard ground
+      sandWarm:       0xD4B896,  // Warm tiled walkway
+      tileRed:        0xBE7262,  // Red tile paving (from reference)
+      glass:          0xA8C4D8,  // Window glass
+      glassWarm:      0xD8C8AE,  // Warm tinted glass
+      ink:            0x1A1A1A,  // Dark accents
+      inkSoft:        0x3A3A3A,  // Softer dark
+      midStone:       0xC4A98D,  // Stone/trunk color
+      palm:           0x5A8A48,  // Palm green
+      palmDeep:       0x3D6E30,  // Deep palm green
+      grassGreen:     0x6B9E4A,  // Lawn green
+      sky:            0xA8C8E0,  // Sky blue
+      skyWarm:        0xFFE4C4,  // Warm sky
+      gold:           0xD4A840,  // Finial/dome accent gold
+      ironBlack:      0x2A2A2A,  // Lamp post iron
+      balustrade:     0xF0EDE4,  // White/cream balustrade
+    };
+
+    // -------- Renderer / scene / camera --------
+    const canvas = document.getElementById('scene');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020617); // Dark space night start
+    scene.fog = new THREE.Fog(0x0a0f1d, 80, 240); // Dark space fog start
+
+    // Intercept scene.add to redirect meshes to a campusGroup (so they can be scaled/manipulated for the phone screen)
+    const campusGroup = new THREE.Group();
+    const originalSceneAdd = scene.add;
+    originalSceneAdd.call(scene, campusGroup);
+    
+    scene.add = function(...args) {
+      args.forEach(item => {
+        if (item.isLight || item.name === 'sky' || item === campusGroup) {
+          originalSceneAdd.call(scene, item);
+        } else {
+          campusGroup.add(item);
+        }
+      });
+      return scene;
+    };
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth/window.innerHeight, 0.1, 500);
+    camera.position.set(0, 25, 60);
+    camera.lookAt(0, 4, 0);
+
+    let skyUniforms = null;
+    let isDayNightCycling = false;
+    let dayNightTime = Math.PI * 0.45; // Start near noon (so it's bright daytime initially)
+    // -------- Sky dome (gradient — warm Egyptian daylight) --------
+    {
+      const skyGeo = new THREE.SphereGeometry(220, 32, 16);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide, depthWrite: false,
+        uniforms: {
+          topColor:    { value: new THREE.Color(0x030712) }, // Dark space night start
+          midColor:    { value: new THREE.Color(0x0b1329) },
+          bottomColor: { value: new THREE.Color(0x111827) },
+        },
+        vertexShader: `
+          varying vec3 vWorld;
+          void main(){
+            vWorld = (modelMatrix * vec4(position,1.0)).xyz;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
+          }`,
+        fragmentShader: `
+          varying vec3 vWorld;
+          uniform vec3 topColor, midColor, bottomColor;
+          void main(){
+            float h = normalize(vWorld).y;
+            float t = smoothstep(-0.1, 0.45, h);
+            float b = smoothstep( 0.0,-0.35, h);
+            vec3 col = mix(midColor, topColor, t);
+            col = mix(col, bottomColor, b);
+            gl_FragColor = vec4(col, 1.0);
+          }`
+      });
+      skyUniforms = skyMat.uniforms;
+      const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+      skyMesh.name = 'sky';
+      scene.add(skyMesh);
+    }
+
+    // -------- Visual Sun and Moon Orbit Meshes --------
+    const sunGeo = new THREE.SphereGeometry(6, 16, 16);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xfffaed });
+    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+    scene.add(sunMesh);
+
+    const moonGeo = new THREE.SphereGeometry(4, 16, 16);
+    const moonMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+    const moonMesh = new THREE.Mesh(moonGeo, moonMat);
+    scene.add(moonMesh);
+
+    // -------- Floating Low-Poly Clouds --------
+    const clouds = [];
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.9,
+      metalness: 0.0,
+      flatShading: true
+    });
+    
+    function spawnClouds() {
+      for(let i=0; i<15; i++) {
+        const cloud = new THREE.Group();
+        const numBlocks = 3 + Math.floor(Math.random() * 3);
+        for(let j=0; j<numBlocks; j++) {
+          const w = 4 + Math.random() * 6;
+          const h = 2 + Math.random() * 2;
+          const d = 3 + Math.random() * 4;
+          const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cloudMat);
+          block.position.set(
+            (j - numBlocks/2) * 2.5,
+            Math.random() * 0.8,
+            Math.random() * 1.5
+          );
+          cloud.add(block);
+        }
+        cloud.position.set(
+          (Math.random() - 0.5) * 320,
+          35 + Math.random() * 35,
+          (Math.random() - 0.5) * 320
+        );
+        cloud.userData = {
+          speed: 0.04 + Math.random() * 0.06,
+          scale: 0.6 + Math.random() * 0.8
+        };
+        cloud.scale.setScalar(cloud.userData.scale);
+        scene.add(cloud);
+        clouds.push(cloud);
+      }
+    }
+    spawnClouds();
+
+    // -------- Lights (bright Egyptian sun) --------
+    const sun = new THREE.DirectionalLight(0xFFF4E0, 1.7);
+    sun.position.set(45, 65, 35);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -70;
+    sun.shadow.camera.right = 70;
+    sun.shadow.camera.top = 70;
+    sun.shadow.camera.bottom = -70;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 250;
+    sun.shadow.bias = -0.0004;
+    scene.add(sun);
+
+    const hemi = new THREE.HemisphereLight(0xFFE4C4, 0xDCC8A6, 0.6);
+    scene.add(hemi);
+    const amb = new THREE.AmbientLight(0xFFFFFF, 0.28);
+    scene.add(amb);
+    // Fill light from opposite side
+    const fill = new THREE.DirectionalLight(0xE0D8F0, 0.3);
+    fill.position.set(-30, 20, -20);
+    scene.add(fill);
+
+    // -------- Shared Window Materials for Day/Night Glow --------
+    const sharedGlassMat = new THREE.MeshStandardMaterial({
+      color: PAL.glass,
+      roughness: 0.2,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.75,
+      flatShading: true
+    });
+    const sharedGlassWarmMat = new THREE.MeshStandardMaterial({
+      color: PAL.glassWarm,
+      roughness: 0.2,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.75,
+      flatShading: true
+    });
+
+    // -------- Material factories --------
+    const M = {
+      coralRed:    () => new THREE.MeshStandardMaterial({ color: PAL.coralRed,    roughness: 0.88, metalness: 0.0, flatShading: true }),
+      coralLight:  () => new THREE.MeshStandardMaterial({ color: PAL.coralLight,  roughness: 0.88, metalness: 0.0, flatShading: true }),
+      salmonPink:  () => new THREE.MeshStandardMaterial({ color: PAL.salmonPink,  roughness: 0.88, metalness: 0.0, flatShading: true }),
+      cream:       () => new THREE.MeshStandardMaterial({ color: PAL.cream,       roughness: 0.92, metalness: 0.0, flatShading: true }),
+      creamWarm:   () => new THREE.MeshStandardMaterial({ color: PAL.creamWarm,   roughness: 0.92, metalness: 0.0, flatShading: true }),
+      yellowPanel: () => new THREE.MeshStandardMaterial({ color: PAL.yellowPanel, roughness: 0.90, metalness: 0.0, flatShading: true }),
+      yellowMuted: () => new THREE.MeshStandardMaterial({ color: PAL.yellowMuted, roughness: 0.90, metalness: 0.0, flatShading: true }),
+      blonde:      () => new THREE.MeshStandardMaterial({ color: PAL.blonde,      roughness: 0.92, metalness: 0.0, flatShading: true }),
+      paper:       () => new THREE.MeshStandardMaterial({ color: PAL.paper,       roughness: 0.82, metalness: 0.0, flatShading: true }),
+      sand:        () => new THREE.MeshStandardMaterial({ color: PAL.sand,        roughness: 1.0,  metalness: 0.0, flatShading: true }),
+      sandLight:   () => new THREE.MeshStandardMaterial({ color: PAL.sandLight,   roughness: 1.0,  metalness: 0.0, flatShading: true }),
+      sandWarm:    () => new THREE.MeshStandardMaterial({ color: PAL.sandWarm,    roughness: 0.95, metalness: 0.0, flatShading: true }),
+      tileRed:     () => new THREE.MeshStandardMaterial({ color: PAL.tileRed,     roughness: 0.85, metalness: 0.0, flatShading: true }),
+      stone:       () => new THREE.MeshStandardMaterial({ color: PAL.midStone,    roughness: 0.92, metalness: 0.0, flatShading: true }),
+      ink:         () => new THREE.MeshStandardMaterial({ color: PAL.ink,         roughness: 0.9,  metalness: 0.0, flatShading: true }),
+      inkSoft:     () => new THREE.MeshStandardMaterial({ color: PAL.inkSoft,     roughness: 0.9,  metalness: 0.0, flatShading: true }),
+      glass:       () => sharedGlassMat,
+      glassWarm:   () => sharedGlassWarmMat,
+      palm:        () => new THREE.MeshStandardMaterial({ color: PAL.palm,        roughness: 0.92, metalness: 0.0, flatShading: true }),
+      palmD:       () => new THREE.MeshStandardMaterial({ color: PAL.palmDeep,    roughness: 0.92, metalness: 0.0, flatShading: true }),
+      grass:       () => new THREE.MeshStandardMaterial({ color: PAL.grassGreen,  roughness: 0.95, metalness: 0.0, flatShading: true }),
+      gold:        () => new THREE.MeshStandardMaterial({ color: PAL.gold,        roughness: 0.35, metalness: 0.5, flatShading: true }),
+      iron:        () => new THREE.MeshStandardMaterial({ color: PAL.ironBlack,   roughness: 0.7,  metalness: 0.3, flatShading: true }),
+      balustrade:  () => new THREE.MeshStandardMaterial({ color: PAL.balustrade,  roughness: 0.85, metalness: 0.0, flatShading: true }),
+      // Keep old names as aliases for CSS-matching
+      apricot:     () => new THREE.MeshStandardMaterial({ color: PAL.salmonPink,  roughness: 0.88, metalness: 0.0, flatShading: true }),
+      apricotD:    () => new THREE.MeshStandardMaterial({ color: PAL.coralRed,    roughness: 0.88, metalness: 0.0, flatShading: true }),
+    };
+
+    // Cast/receive helpers
+    function castShadow(o){ o.traverse(c => { if(c.isMesh){ c.castShadow = true; c.receiveShadow = true; } }); }
+
+    // -------- Ground (large terrain) --------
+    {
+      const g = new THREE.PlaneGeometry(280, 280, 1, 1);
+      const m = new THREE.Mesh(g, M.sand());
+      m.rotation.x = -Math.PI/2;
+      m.receiveShadow = true;
+      scene.add(m);
+      // Inner campus courtyard (lighter)
+      const g2 = new THREE.PlaneGeometry(140, 220, 1, 1);
+      const m2 = new THREE.Mesh(g2, M.sandLight());
+      m2.rotation.x = -Math.PI/2;
+      m2.position.set(0, 0.01, -45);
+      m2.receiveShadow = true;
+      scene.add(m2);
+    }
+
+    // -------- Grand ceremonial walkway (red-tiled, matching reference photos) --------
+    // Main north-south axis: wide red-tiled boulevard
+    {
+      const mainPath = new THREE.Mesh(new THREE.PlaneGeometry(14, 60), M.tileRed());
+      mainPath.rotation.x = -Math.PI/2;
+      mainPath.position.set(0, 0.02, 12);
+      mainPath.receiveShadow = true;
+      scene.add(mainPath);
+      // Grid lines on the tile (cream stripes, matching ref photo pattern)
+      for(let z=-18; z<=42; z+=3){
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(14, 0.12), M.cream());
+        line.rotation.x = -Math.PI/2;
+        line.position.set(0, 0.025, z);
+        scene.add(line);
+      }
+      for(let x=-6; x<=6; x+=3){
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 60), M.cream());
+        line.rotation.x = -Math.PI/2;
+        line.position.set(x, 0.025, 12);
+        scene.add(line);
+      }
+      // East-west cross paths
+      const cross1 = new THREE.Mesh(new THREE.PlaneGeometry(50, 5), M.sandWarm());
+      cross1.rotation.x = -Math.PI/2;
+      cross1.position.set(0, 0.015, -8);
+      cross1.receiveShadow = true;
+      scene.add(cross1);
+      const cross2 = new THREE.Mesh(new THREE.PlaneGeometry(50, 4), M.sandWarm());
+      cross2.rotation.x = -Math.PI/2;
+      cross2.position.set(0, 0.015, 8);
+      cross2.receiveShadow = true;
+      scene.add(cross2);
+    }
+
+    // -------- Decorative lamp posts (lining the ceremonial axis, per reference) --------
+    function lampPost(x, z){
+      const g = new THREE.Group();
+      // Base pedestal
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.4), M.stone());
+      base.position.set(x, 0.15, z);
+      g.add(base);
+      // Pole
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 6), M.iron());
+      pole.position.set(x, 1.75, z);
+      g.add(pole);
+      // Decorative collar mid-pole
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.15, 8), M.iron());
+      collar.position.set(x, 2.0, z);
+      g.add(collar);
+      // Lantern top (3-arm ornamental)
+      for(let a=0; a<3; a++){
+        const angle = (a/3) * Math.PI * 2;
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 4), M.iron());
+        arm.position.set(x + Math.cos(angle)*0.2, 3.3, z + Math.sin(angle)*0.2);
+        arm.rotation.z = Math.cos(angle) * 0.5;
+        arm.rotation.x = Math.sin(angle) * 0.5;
+        g.add(arm);
+        // Globe
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.1, 6, 4), M.cream());
+        globe.position.set(x + Math.cos(angle)*0.35, 3.5, z + Math.sin(angle)*0.35);
+        g.add(globe);
+      }
+      // Center top finial
+      const topFinial = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 4), M.gold());
+      topFinial.position.set(x, 3.6, z);
+      g.add(topFinial);
+      castShadow(g);
+      scene.add(g);
+    }
+    // Two rows of lamp posts along the grand axis
+    for(let z=-6; z<=36; z+=6){
+      lampPost(-5.5, z);
+      lampPost(5.5, z);
+    }
+
+    // ========================================================================
+    // MAIN BUILDING — Grand BUE entrance complex
+    // Based on reference: coral-red central block with massive dome,
+    // two tall flanking towers, portico with columns, cream/white trim
+    // ========================================================================
+    function buildMainBuilding(){
+      const g = new THREE.Group();
+
+      // ---- Central portico block (coral-red with cream trim) ----
+      const centralW = 16, centralH = 12, centralD = 10;
+      const centralBase = new THREE.Mesh(new THREE.BoxGeometry(centralW, centralH, centralD), M.coralRed());
+      centralBase.position.set(0, centralH/2, 0);
+      castShadow(centralBase); g.add(centralBase);
+
+      // Cream panel insets on front face (3 large panels)
+      for(let px=-4; px<=4; px+=4){
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(3, 6, 0.15), M.cream());
+        panel.position.set(px, 6, centralD/2 + 0.07);
+        g.add(panel);
+      }
+
+      // Cream horizontal bands
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(centralW + 0.4, 0.5, centralD + 0.3), M.cream());
+      cornice.position.set(0, centralH + 0.1, 0);
+      g.add(cornice);
+      const midBand = new THREE.Mesh(new THREE.BoxGeometry(centralW + 0.2, 0.35, centralD + 0.15), M.cream());
+      midBand.position.set(0, 8.0, 0);
+      g.add(midBand);
+      const baseBand = new THREE.Mesh(new THREE.BoxGeometry(centralW + 0.3, 0.4, centralD + 0.2), M.cream());
+      baseBand.position.set(0, 0.2, 0);
+      g.add(baseBand);
+
+      // ---- Grand dome (BUE signature — larger, more prominent) ----
+      // Drum (octagonal base)
+      const drumR = 5.0, drumH = 2.5;
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(drumR, drumR, drumH, 16), M.cream());
+      drum.position.set(0, centralH + drumH/2, 0);
+      castShadow(drum); g.add(drum);
+      // Drum windows (arched openings)
+      for(let i=0; i<8; i++){
+        const a = (i/8) * Math.PI * 2;
+        const wn = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.3), M.glass());
+        wn.position.set(Math.cos(a)*drumR*0.95, centralH + drumH/2, Math.sin(a)*drumR*0.95);
+        wn.rotation.y = -a;
+        g.add(wn);
+      }
+      // Coral band around drum base
+      const drumBand = new THREE.Mesh(new THREE.CylinderGeometry(drumR + 0.15, drumR + 0.15, 0.4, 16), M.coralRed());
+      drumBand.position.set(0, centralH + 0.2, 0);
+      g.add(drumBand);
+
+      // Dome hemisphere
+      const domeR = 5.0;
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(domeR, 20, 14, 0, Math.PI*2, 0, Math.PI/2), M.creamWarm());
+      dome.position.set(0, centralH + drumH, 0);
+      dome.scale.y = 0.75;
+      castShadow(dome); g.add(dome);
+
+      // Dome ribs (vertical lines for architectural detail)
+      for(let i=0; i<12; i++){
+        const a = (i/12) * Math.PI * 2;
+        for(let j=0; j<6; j++){
+          const phi = (j/12) * Math.PI;
+          const ry = Math.cos(phi) * domeR * 0.75;
+          const rxz = Math.sin(phi) * domeR;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), M.cream());
+          rib.position.set(Math.cos(a)*rxz, centralH + drumH + ry, Math.sin(a)*rxz);
+          g.add(rib);
+        }
+      }
+
+      // Dome lantern (small cylindrical cupola at top)
+      const lanternR = 0.8, lanternH = 1.0;
+      const lantern = new THREE.Mesh(new THREE.CylinderGeometry(lanternR, lanternR, lanternH, 8), M.cream());
+      lantern.position.set(0, centralH + drumH + domeR*0.75 + lanternH/2, 0);
+      g.add(lantern);
+      // Mini dome on lantern
+      const miniDome = new THREE.Mesh(new THREE.SphereGeometry(lanternR, 8, 6, 0, Math.PI*2, 0, Math.PI/2), M.creamWarm());
+      miniDome.position.set(0, centralH + drumH + domeR*0.75 + lanternH, 0);
+      miniDome.scale.y = 0.6;
+      g.add(miniDome);
+      // Gold finial (spire)
+      const finialPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.5, 6), M.gold());
+      finialPost.position.set(0, centralH + drumH + domeR*0.75 + lanternH + 0.9, 0);
+      g.add(finialPost);
+      const finialBall = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), M.gold());
+      finialBall.position.set(0, centralH + drumH + domeR*0.75 + lanternH + 1.7, 0);
+      g.add(finialBall);
+      const finialSpike = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.5, 6), M.gold());
+      finialSpike.position.set(0, centralH + drumH + domeR*0.75 + lanternH + 2.1, 0);
+      g.add(finialSpike);
+
+      // ---- Two tall flanking towers (coral-red with cream panels, per reference) ----
+      function buildTower(xPos){
+        const tw = 5, th = 14, td = 6;
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, th, td), M.coralRed());
+        tower.position.set(xPos, th/2, 0);
+        castShadow(tower); g.add(tower);
+        // Cream vertical panels on front face
+        const panelFront = new THREE.Mesh(new THREE.BoxGeometry(3, 9, 0.15), M.cream());
+        panelFront.position.set(xPos, 6, td/2 + 0.07);
+        g.add(panelFront);
+        // Cream horizontal bands
+        const tCornice = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.3, 0.4, td + 0.2), M.cream());
+        tCornice.position.set(xPos, th + 0.1, 0);
+        g.add(tCornice);
+        const tMid = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.15, 0.3, td + 0.1), M.cream());
+        tMid.position.set(xPos, 9, 0);
+        g.add(tMid);
+        const tLow = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.15, 0.3, td + 0.1), M.cream());
+        tLow.position.set(xPos, 4.5, 0);
+        g.add(tLow);
+        // Arched windows (3 vertical rows on front)
+        for(let y of [3, 6, 9, 11]){
+          // Front face window
+          const wf = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.15), M.glass());
+          wf.position.set(xPos, y, td/2 + 0.08);
+          g.add(wf);
+          // Window arch trim (cream)
+          const arch = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.3, 0.18), M.cream());
+          arch.position.set(xPos, y + 1.0, td/2 + 0.07);
+          g.add(arch);
+        }
+        // Side windows
+        for(let y of [3, 6, 9, 11]){
+          const ws = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.6, 1.2), M.glass());
+          ws.position.set(xPos + (xPos > 0 ? tw/2+0.07 : -tw/2-0.07), y, 0);
+          g.add(ws);
+        }
+        // Decorative parapet/crown
+        const parapet = new THREE.Mesh(new THREE.BoxGeometry(tw + 0.5, 0.8, td + 0.3), M.cream());
+        parapet.position.set(xPos, th + 0.6, 0);
+        g.add(parapet);
+        // Small decorative pinnacles at corners
+        for(let dx of [-1, 1]){
+          for(let dz of [-1, 1]){
+            const pin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.0, 0.4), M.cream());
+            pin.position.set(xPos + dx*(tw/2), th + 1.4, dz*(td/2));
+            g.add(pin);
+          }
+        }
+      }
+      buildTower(-12);  // Left tower
+      buildTower(12);   // Right tower
+
+      // ---- Eight Doric columns on the main portico facade (south, +Z) ----
+      for(let i=0; i<8; i++){
+        const x = (i - 3.5) * 1.9;
+        if(Math.abs(x) > 7) continue; // Stay within central block
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.44, 10, 10), M.paper());
+        col.position.set(x, 5, centralD/2 + 1.2);
+        castShadow(col); g.add(col);
+        // Capital
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.5, 1.0), M.cream());
+        cap.position.set(x, 10.25, centralD/2 + 1.2);
+        g.add(cap);
+        // Base
+        const baseC = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.9), M.cream());
+        baseC.position.set(x, 0.17, centralD/2 + 1.2);
+        g.add(baseC);
+      }
+
+      // Entablature above columns
+      const entab = new THREE.Mesh(new THREE.BoxGeometry(15, 0.6, 1.2), M.cream());
+      entab.position.set(0, 10.7, centralD/2 + 1.2);
+      g.add(entab);
+
+      // Sign band on facade
+      const signBand = new THREE.Mesh(new THREE.BoxGeometry(10, 1.0, 0.12), M.ink());
+      signBand.position.set(0, 8.5, centralD/2 + 0.12);
+      g.add(signBand);
+      const signStripe = new THREE.Mesh(new THREE.BoxGeometry(9, 0.15, 0.14), M.salmonPink());
+      signStripe.position.set(0, 8.5, centralD/2 + 0.14);
+      g.add(signStripe);
+
+      // Glass entrance (arched opening in portico)
+      const entrance = new THREE.Mesh(new THREE.BoxGeometry(5, 6, 0.2), M.glassWarm());
+      entrance.position.set(0, 3.2, centralD/2 + 0.1);
+      g.add(entrance);
+
+      // ---- Grand entrance staircase (wide, stepped, matching reference) ----
+      const stairW = 14;
+      for(let s=0; s<6; s++){
+        const sw = stairW + s*0.8;
+        const step = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.22, 1.0), M.blonde());
+        step.position.set(0, 0.11 + s*0.0, centralD/2 + 2.0 + s*1.0);
+        g.add(step);
+      }
+      // Raised platform at base of stairs
+      const platform = new THREE.Mesh(new THREE.BoxGeometry(stairW + 6, 0.5, 8), M.sandWarm());
+      platform.position.set(0, 0.25, centralD/2 + 5);
+      g.add(platform);
+
+      // ---- Flanking lower wings (cream with coral trim, arcaded) ----
+      function buildWing(xOffset){
+        const w = new THREE.Group();
+        const wingW = 16, wingH = 7, wingD = 6;
+        // Main body (cream with coral top)
+        const body = new THREE.Mesh(new THREE.BoxGeometry(wingW, wingH, wingD), M.creamWarm());
+        body.position.set(0, wingH/2, 0);
+        castShadow(body); w.add(body);
+        // Coral red top band
+        const topBand = new THREE.Mesh(new THREE.BoxGeometry(wingW + 0.2, 1.2, wingD + 0.15), M.coralRed());
+        topBand.position.set(0, wingH - 0.4, 0);
+        w.add(topBand);
+        // Cream cornice
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(wingW + 0.3, 0.3, wingD + 0.2), M.cream());
+        cornice.position.set(0, wingH + 0.15, 0);
+        w.add(cornice);
+        // Colonnade arcade on inner face (facing campus axis)
+        const innerFace = xOffset > 0 ? -wingW/2 : wingW/2;
+        const faceSign = xOffset > 0 ? -1 : 1;
+        for(let i=0; i<7; i++){
+          const z = (i - 3) * (wingD * 0.15 + 0.5);
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 5.5, 8), M.paper());
+          col.position.set(innerFace + faceSign*0.8, 2.75, z);
+          w.add(col);
+        }
+        // Windows on outer face
+        for(let i=0; i<6; i++){
+          const z = (i - 2.5) * 2.2;
+          const wn = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.8, 1.4), M.glass());
+          wn.position.set(-innerFace + (xOffset > 0 ? 0.06 : -0.06), 3.5, z);
+          w.add(wn);
+          // Window frame
+          const frame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.0, 1.6), M.cream());
+          frame.position.set(-innerFace + (xOffset > 0 ? 0.05 : -0.05), 3.5, z);
+          w.add(frame);
+        }
+        w.position.set(xOffset, 0, 0);
+        return w;
+      }
+      const leftWing = buildWing(-22);
+      g.add(leftWing);
+      const rightWing = buildWing(22);
+      g.add(rightWing);
+
+      // ---- Reflecting pools / water features flanking the staircase ----
+      const poolMat = () => new THREE.MeshStandardMaterial({
+        color: 0x88B8D0, roughness: 0.1, metalness: 0.15, transparent: true, opacity: 0.65
+      });
+      for(let side of [-1, 1]){
+        const poolX = side * 10;
+        // Pool water
+        const pool = new THREE.Mesh(new THREE.BoxGeometry(4, 0.06, 8), poolMat());
+        pool.position.set(poolX, 0.35, centralD/2 + 5);
+        g.add(pool);
+        // Pool rim (coral red)
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.2, 8.4), M.coralLight());
+        rim.position.set(poolX, 0.3, centralD/2 + 5);
+        g.add(rim);
+      }
+
+      // Position the whole complex
+      g.position.set(0, 0, -12);
+      scene.add(g);
+      return g;
+    }
+    buildMainBuilding();
+
+    // ========================================================================
+    // FACULTY BUILDINGS (left and right of campus)
+    // Red-brick + yellow/cream panels, tower elements, arched windows
+    // ========================================================================
+    function buildFacultyBuilding(xPos, zPos, mirror){
+      const g = new THREE.Group();
+      const bw = 14, bh = 10, bd = 8;
+
+      // Main body (coral red)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), M.coralRed());
+      body.position.set(0, bh/2, 0);
+      castShadow(body); g.add(body);
+
+      // Yellow/cream panel inserts on front face
+      for(let px of [-3.5, 0, 3.5]){
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(2.8, 6, 0.15), M.yellowPanel());
+        panel.position.set(px, 5.5, bd/2 + 0.07);
+        g.add(panel);
+      }
+
+      // Cream horizontal bands
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.3, 0.4, bd + 0.2), M.cream());
+      cornice.position.set(0, bh + 0.1, 0);
+      g.add(cornice);
+      const midBand = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.15, 0.3, bd + 0.1), M.cream());
+      midBand.position.set(0, 6, 0);
+      g.add(midBand);
+      const lowBand = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.15, 0.3, bd + 0.1), M.cream());
+      lowBand.position.set(0, 3, 0);
+      g.add(lowBand);
+
+      // Corner tower accent (taller coral element at one end)
+      const towerX = mirror ? -bw/2 - 1.5 : bw/2 + 1.5;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(3.5, bh + 3, 4), M.coralRed());
+      tower.position.set(towerX, (bh+3)/2, 0);
+      castShadow(tower); g.add(tower);
+      // Tower cream panel
+      const tPanel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 6, 0.15), M.yellowPanel());
+      tPanel.position.set(towerX, 6, 2.05);
+      g.add(tPanel);
+      // Tower crown
+      const tCrown = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.5, 4.3), M.cream());
+      tCrown.position.set(towerX, bh + 3.2, 0);
+      g.add(tCrown);
+      // Tower pinnacles
+      for(let dx of [-1, 1]){
+        const pin = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.8, 0.3), M.cream());
+        pin.position.set(towerX + dx*1.5, bh + 3.8, 0);
+        g.add(pin);
+      }
+
+      // Windows (arched style, 2 rows)
+      for(let y of [3.5, 7]){
+        for(let px=-5; px<=5; px+=2.5){
+          const wn = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.15), M.glass());
+          wn.position.set(px, y, bd/2 + 0.08);
+          g.add(wn);
+          // Arched top
+          const arch = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.25, 0.16), M.cream());
+          arch.position.set(px, y + 0.9, bd/2 + 0.08);
+          g.add(arch);
+        }
+      }
+
+      // Entrance steps
+      for(let s=0; s<3; s++){
+        const step = new THREE.Mesh(new THREE.BoxGeometry(4 + s*0.5, 0.2, 0.8), M.blonde());
+        step.position.set(0, 0.1 + s*0.0, bd/2 + 1.0 + s*0.8);
+        g.add(step);
+      }
+
+      // White balustrade at entrance
+      const bal = new THREE.Mesh(new THREE.BoxGeometry(6, 0.8, 0.2), M.balustrade());
+      bal.position.set(0, 0.4, bd/2 + 3.5);
+      g.add(bal);
+
+      g.position.set(xPos, 0, zPos);
+      castShadow(g);
+      scene.add(g);
+      return g;
+    }
+    // Left faculty building (west side) — Building E
+    buildFacultyBuilding(-32, -10, false);
+    // Right faculty building (east side) — Building D
+    buildFacultyBuilding(32, -10, true);
+
+    // ========================================================================
+    // COMPLETE BUE CAMPUS — All buildings from campus map
+    // Layout: North-south axis. Front (south, +Z) to back (north, -Z)
+    // Row spacing ~14 units. Buildings left (−X) and right (+X) of axis.
+    // ========================================================================
+
+    // --- Utility: BUE-style building with configurable shape ---
+    // Parts array: [{x, z, w, d}] for L-shaped / complex footprints
+    function bueBldg(opts){
+      const {
+        parts,        // array of {x, z, w, d} floor plan rectangles (local coords)
+        x: gx, z: gz, // world position
+        h = 8,        // height
+        floors = 2,   // number of window rows
+        label = '',   // building name sign
+        hasTower = false,  // corner tower accent
+        towerSide = 1,     // +1 right, -1 left
+        style = 'coral',   // 'coral', 'cream', 'yellow'
+        rotY = 0,          // rotation
+      } = opts;
+
+      const g = new THREE.Group();
+      const wallMat = style === 'coral' ? M.coralRed :
+                      style === 'yellow' ? M.yellowPanel :
+                      M.creamWarm;
+      const panelMat = style === 'coral' ? M.yellowPanel :
+                       style === 'yellow' ? M.cream :
+                       M.cream;
+
+      parts.forEach(p => {
+        // Main body
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(p.w, h, p.d), wallMat()
+        );
+        body.position.set(p.x, h/2, p.z);
+        castShadow(body); g.add(body);
+
+        // Cream horizontal bands
+        const cornice = new THREE.Mesh(
+          new THREE.BoxGeometry(p.w + 0.25, 0.35, p.d + 0.2), M.cream()
+        );
+        cornice.position.set(p.x, h + 0.1, p.z);
+        g.add(cornice);
+
+        const mid = new THREE.Mesh(
+          new THREE.BoxGeometry(p.w + 0.12, 0.25, p.d + 0.08), M.cream()
+        );
+        mid.position.set(p.x, h * 0.6, p.z);
+        g.add(mid);
+
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(p.w + 0.15, 0.3, p.d + 0.1), M.cream()
+        );
+        base.position.set(p.x, 0.15, p.z);
+        g.add(base);
+
+        // Panel inserts on front (+Z face)
+        const panelCount = Math.max(1, Math.floor(p.w / 4));
+        const spacing = p.w / (panelCount + 1);
+        for(let i = 1; i <= panelCount; i++){
+          const px = p.x - p.w/2 + i * spacing;
+          const panel = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, h * 0.55, 0.12), panelMat()
+          );
+          panel.position.set(px, h * 0.5, p.z + p.d/2 + 0.06);
+          g.add(panel);
+        }
+
+        // Windows on all 4 faces
+        const floorH = h / (floors + 1);
+        for(let f = 1; f <= floors; f++){
+          const wy = f * floorH;
+          // Front (+Z) and back (-Z)
+          for(let fz of [1, -1]){
+            for(let wx = p.x - p.w/2 + 1.8; wx <= p.x + p.w/2 - 1.8; wx += 2.8){
+              const wn = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 1.5, 0.12), M.glass()
+              );
+              wn.position.set(wx, wy, p.z + fz * (p.d/2 + 0.06));
+              g.add(wn);
+              // Arch trim
+              const arch = new THREE.Mesh(
+                new THREE.BoxGeometry(1.3, 0.2, 0.13), M.cream()
+              );
+              arch.position.set(wx, wy + 0.85, p.z + fz * (p.d/2 + 0.06));
+              g.add(arch);
+            }
+          }
+          // Left (-X) and right (+X) side
+          for(let fx of [-1, 1]){
+            for(let wz = p.z - p.d/2 + 1.5; wz <= p.z + p.d/2 - 1.5; wz += 2.8){
+              const wn = new THREE.Mesh(
+                new THREE.BoxGeometry(0.12, 1.4, 1.0), M.glass()
+              );
+              wn.position.set(p.x + fx * (p.w/2 + 0.06), wy, wz);
+              g.add(wn);
+            }
+          }
+        }
+      });
+
+      // Corner tower accent
+      if(hasTower){
+        const tp = parts[0];
+        const tx = tp.x + towerSide * (tp.w/2 + 1.2);
+        const tH = h + 3;
+        const tower = new THREE.Mesh(
+          new THREE.BoxGeometry(3, tH, 3.5), M.coralRed()
+        );
+        tower.position.set(tx, tH/2, tp.z);
+        castShadow(tower); g.add(tower);
+        // Tower panel
+        const tP = new THREE.Mesh(
+          new THREE.BoxGeometry(1.8, tH * 0.5, 0.12), panelMat()
+        );
+        tP.position.set(tx, tH * 0.45, tp.z + 1.78);
+        g.add(tP);
+        // Tower crown
+        const tC = new THREE.Mesh(
+          new THREE.BoxGeometry(3.3, 0.4, 3.8), M.cream()
+        );
+        tC.position.set(tx, tH + 0.2, tp.z);
+        g.add(tC);
+        // Pinnacles
+        for(let dx of [-1,1]){
+          const pin = new THREE.Mesh(
+            new THREE.BoxGeometry(0.25, 0.7, 0.25), M.cream()
+          );
+          pin.position.set(tx + dx*1.2, tH + 0.7, tp.z);
+          g.add(pin);
+        }
+      }
+
+      // Building label sign (small dark sign on front face)
+      if(label){
+        const sp = parts[0];
+        const signPlane = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.min(sp.w * 0.6, 5), 0.6, 0.1), M.ink()
+        );
+        signPlane.position.set(sp.x, h * 0.35, sp.z + sp.d/2 + 0.12);
+        g.add(signPlane);
+        // Accent stripe
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(Math.min(sp.w * 0.5, 4), 0.1, 0.11), M.salmonPink()
+        );
+        stripe.position.set(sp.x, h * 0.35, sp.z + sp.d/2 + 0.13);
+        g.add(stripe);
+      }
+
+      if(rotY) g.rotation.y = rotY;
+      g.position.set(gx, 0, gz);
+      castShadow(g);
+      scene.add(g);
+      return g;
+    }
+
+    // ========================================================================
+    // ROW 1: Building A (Engineering, left) & Building B (Open Access/IT, right)
+    // Just behind the main building complex
+    // ========================================================================
+
+    // Building A — Faculty of Engineering (large L-shaped footprint with front & back protrusions)
+    bueBldg({
+      parts: [
+        { x: -2, z: 0, w: 10, d: 8 },      // main center block
+        { x: -5, z: -4.5, w: 4, d: 5 },    // back-left wing
+        { x: 2, z: 4.5, w: 6, d: 4 },      // front-right wing
+      ],
+      x: -16, z: -28,
+      h: 9, floors: 3,
+      label: 'Bldg A — Engineering',
+      hasTower: true, towerSide: 1,
+      style: 'coral',
+    });
+
+    // Building B — Open Access & IT (long vertical footprint on the map)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 6, d: 14 },       // narrow but deep block
+      ],
+      x: 16, z: -28,
+      h: 8, floors: 2,
+      label: 'Bldg B — Open Access & IT',
+      hasTower: false,
+      style: 'cream',
+    });
+
+    // ========================================================================
+    // ROW 2: Building G (BAEPS, left) & Building H (ICS, right)
+    // ========================================================================
+
+    // Building G — Faculty of BAEPS (Business, Economics, Political Science — backward L-shape)
+    bueBldg({
+      parts: [
+        { x: 0, z: 2, w: 12, d: 5 },       // main horizontal block
+        { x: 3, z: -3, w: 6, d: 7 },       // back-right extension extending down Z
+      ],
+      x: -16, z: -42,
+      h: 9, floors: 3,
+      label: 'Bldg G — BAEPS',
+      hasTower: true, towerSide: -1,
+      style: 'coral',
+    });
+
+    // Building H — Faculty of ICS (Informatics & Computer Science — vertical wavy footprint)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 6, d: 15 },       // center long block
+        { x: -2.2, z: -2, w: 1.5, d: 4 },  // left notch
+        { x: 2.2, z: 3, w: 1.5, d: 4 },    // right notch
+      ],
+      x: 16, z: -42,
+      h: 9, floors: 3,
+      label: 'Bldg H — ICS',
+      hasTower: true, towerSide: 1,
+      style: 'coral',
+    });
+
+    // ========================================================================
+    // ROW 3: Building 9 (Library/Student Hub, left) & Building 10 (Arts & Design, right)
+    // ========================================================================
+
+    // Building 9 — Library & Student Hub (curved/rounded leaf footprint on the map)
+    {
+      const g = new THREE.Group();
+      const h = 8.5;
+      
+      // We build a curved octagon by overlapping blocks at 0, 45, 90 degrees
+      const parts = [
+        { w: 9.5, d: 9.5, rotY: 0 },
+        { w: 9.5, d: 9.5, rotY: Math.PI / 4 }
+      ];
+
+      parts.forEach(p => {
+        const shape = new THREE.Mesh(new THREE.BoxGeometry(p.w, h, p.d), M.creamWarm());
+        shape.rotation.y = p.rotY;
+        castShadow(shape);
+        g.add(shape);
+
+        // Cornice ring
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.2, 0.35, p.d + 0.2), M.cream());
+        cornice.position.y = h;
+        cornice.rotation.y = p.rotY;
+        g.add(cornice);
+      });
+
+      // Large central glass dome and drum representing the library/student hub
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 2, 16), M.cream());
+      drum.position.y = h + 1;
+      g.add(drum);
+
+      // Glass windows on the drum
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        const wMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.1), M.glass());
+        wMesh.position.set(Math.cos(angle) * 3.52, h + 1, Math.sin(angle) * 3.52);
+        wMesh.rotation.y = -angle + Math.PI / 2;
+        g.add(wMesh);
+      }
+
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(3.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+        M.glassWarm()
+      );
+      dome.position.y = h + 2;
+      g.add(dome);
+
+      // Gold dome tip
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.8, 6), M.gold());
+      tip.position.y = h + 5.5;
+      g.add(tip);
+
+      // Side arched windows around the octagon
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
+        for (let row = 0; row < 2; row++) {
+          const wY = 2.2 + row * 2.8;
+          const wMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 0.15), M.glass());
+          wMesh.position.set(Math.cos(angle) * 4.82, wY, Math.sin(angle) * 4.82);
+          wMesh.rotation.y = -angle + Math.PI / 2;
+          g.add(wMesh);
+
+          const trim = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 0.16), M.cream());
+          trim.position.set(Math.cos(angle) * 4.82, wY + 0.9, Math.sin(angle) * 4.82);
+          trim.rotation.y = -angle + Math.PI / 2;
+          g.add(trim);
+        }
+      }
+
+      // Front sign
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.6, 0.1), M.ink());
+      sign.position.set(0, 3, 4.9);
+      g.add(sign);
+
+      const signStripe = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.11), M.salmonPink());
+      signStripe.position.set(0, 3, 4.91);
+      g.add(signStripe);
+
+      g.position.set(-14, 0, -56);
+      castShadow(g);
+      scene.add(g);
+    }
+
+    // Building 10 — Arts & Design (irregular star footprint on the map)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 6, d: 6 },         // center core
+        { x: 0, z: -4, w: 4, d: 3 },        // north wing
+        { x: 0, z: 4, w: 4, d: 3 },         // south wing
+        { x: 4, z: 0, w: 3, d: 4 },         // east wing
+        { x: -4, z: 0, w: 3, d: 4 },        // west wing
+      ],
+      x: 14, z: -56,
+      h: 8, floors: 2,
+      label: 'Bldg 10 — Arts & Design',
+      hasTower: false,
+      style: 'yellow',
+    });
+
+    // ========================================================================
+    // ROW 4: Building 11 (Pharmacy, left) & Building 12 (Dentistry, right)
+    // ========================================================================
+
+    // Building 11 — Faculty of Pharmacy (rectangular body with offsets)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 10, d: 6 },       // main body
+        { x: -3.5, z: 3.8, w: 4, d: 2.5 },  // front-left lab wing
+        { x: 3.5, z: -3.8, w: 4, d: 2.5 },  // back-right wing
+      ],
+      x: -14, z: -68,
+      h: 9, floors: 3,
+      label: 'Bldg 11 — Pharmacy',
+      hasTower: true, towerSide: 1,
+      style: 'coral',
+    });
+
+    // Building 12 — Faculty of Dentistry (long vertical block with notches)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 5, d: 16 },       // long vertical main
+        { x: 2, z: -4, w: 1.5, d: 4.5 },   // right side notch
+        { x: -2, z: 4, w: 1.5, d: 4.5 },   // left side notch
+      ],
+      x: 14, z: -68,
+      h: 9, floors: 3,
+      label: 'Bldg 12 — Dentistry',
+      hasTower: true, towerSide: -1,
+      style: 'coral',
+    });
+
+    // ========================================================================
+    // ROW 5: Building 13 (CMM, left), Building 15 (EEE, left),
+    //         Building 14 (Law, right)
+    // ========================================================================
+
+    // Building 13 — CMM (Communication & Mass Media — compact horizontal footprint)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 8, d: 5.5 },
+      ],
+      x: -8, z: -78,
+      h: 7, floors: 2,
+      label: 'Bldg 13 — CMM',
+      hasTower: false,
+      style: 'coral',
+    });
+
+    // Building 15 — Faculty of EEE (Electrical & Electronic Engineering — U-shaped footprint)
+    bueBldg({
+      parts: [
+        { x: -4, z: 0, w: 3.5, d: 10 },    // left wing
+        { x: 4, z: 0, w: 3.5, d: 10 },     // right wing
+        { x: 0, z: -3.8, w: 5.5, d: 2.5 },  // back connector
+      ],
+      x: -18, z: -82,
+      h: 9, floors: 3,
+      label: 'Bldg 15 — EEE',
+      hasTower: true, towerSide: 1,
+      style: 'coral',
+    });
+
+    // Building 14 — Faculty of Law (dumbbell shape on the map)
+    bueBldg({
+      parts: [
+        { x: 0, z: 4.5, w: 8, d: 5 },      // south block
+        { x: 0, z: -4.5, w: 8, d: 5 },     // north block
+        { x: 0, z: 0, w: 4, d: 4 },        // central neck
+      ],
+      x: 14, z: -80,
+      h: 10, floors: 3,
+      label: 'Bldg 14 — Law',
+      hasTower: true, towerSide: -1,
+      style: 'coral',
+    });
+
+    // ========================================================================
+    // ROW 6: Building 16 (Food Court, left) & Open Theatre (right)
+    // ========================================================================
+
+    // Building 16 — Food Court (C-shaped opening towards the front courtyard)
+    {
+      const g = new THREE.Group();
+      const h = 6.2;
+      
+      // 3 parts of the C-shape
+      const parts = [
+        { x: -1.5, z: 0, w: 11, d: 3.5 },     // center back block
+        { x: -5, z: 2.5, w: 4, d: 5.5 },     // left front-projecting wing
+        { x: 2, z: 2.5, w: 4, d: 5.5 }       // right front-projecting wing
+      ];
+
+      parts.forEach(p => {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(p.w, h, p.d), M.creamWarm());
+        body.position.set(p.x, h/2, p.z);
+        castShadow(body);
+        g.add(body);
+
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.25, 0.3, p.d + 0.2), M.cream());
+        cornice.position.set(p.x, h + 0.1, p.z);
+        g.add(cornice);
+      });
+
+      // Food court entrance arcade/columns along the inner front courtyard
+      for (let x = -4; x <= 1; x += 1.8) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 4.2, 8), M.paper());
+        col.position.set(x, 2.1, 4.5);
+        g.add(col);
+      }
+
+      // Large modern glass window on the back wall
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(8, 3.2, 0.12), M.glass());
+      gl.position.set(-1.5, 3.8, -1.8);
+      g.add(gl);
+
+      // Label sign
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.6, 0.1), M.ink());
+      sign.position.set(-1.5, h * 0.35, 4.8);
+      g.add(sign);
+
+      const signLine = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 0.11), M.salmonPink());
+      signLine.position.set(-1.5, h * 0.35, 4.81);
+      g.add(signLine);
+
+      g.position.set(-16, 0, -94);
+      castShadow(g);
+      scene.add(g);
+    }
+
+    // Open Theatre (amphitheatre — circular stepped structure)
+    {
+      const g = new THREE.Group();
+      // Circular base platform
+      const platform = new THREE.Mesh(
+        new THREE.CylinderGeometry(8, 8, 0.4, 24), M.sandWarm()
+      );
+      platform.position.set(0, 0.2, 0);
+      platform.receiveShadow = true;
+      g.add(platform);
+      // Tiered seating rings (3 levels)
+      for(let i = 0; i < 4; i++){
+        const r = 7 - i * 1.5;
+        const tier = new THREE.Mesh(
+          new THREE.CylinderGeometry(r, r + 0.3, 0.5, 24, 1, false, 0, Math.PI),
+          M.blonde()
+        );
+        tier.position.set(0, 0.5 + i * 0.5, 0);
+        tier.rotation.y = Math.PI; // Open towards +Z (south)
+        g.add(tier);
+      }
+      // Stage area (flat rectangle at the open end)
+      const stage = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 0.3, 5), M.tileRed()
+      );
+      stage.position.set(0, 0.15, 4);
+      g.add(stage);
+      // Backstage wall (coral red arc)
+      const wall = new THREE.Mesh(
+        new THREE.CylinderGeometry(8.5, 8.5, 3, 24, 1, true, Math.PI, Math.PI),
+        M.coralRed()
+      );
+      wall.position.set(0, 1.5, 0);
+      castShadow(wall);
+      g.add(wall);
+      // Cream trim on wall top
+      const wallTrim = new THREE.Mesh(
+        new THREE.CylinderGeometry(8.6, 8.6, 0.25, 24, 1, true, Math.PI, Math.PI),
+        M.cream()
+      );
+      wallTrim.position.set(0, 3.1, 0);
+      g.add(wallTrim);
+
+      g.position.set(16, 0, -94);
+      castShadow(g);
+      scene.add(g);
+    }
+
+    // ========================================================================
+    // ROW 7: Sports Areas (left & right)
+    // ========================================================================
+
+    // Left sports field (football/multi-purpose)
+    {
+      const field = new THREE.Mesh(new THREE.PlaneGeometry(18, 14), M.grass());
+      field.rotation.x = -Math.PI/2;
+      field.position.set(-12, 0.015, -108);
+      field.receiveShadow = true;
+      scene.add(field);
+      // Field lines
+      // Centre line
+      const cl = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 14), M.paper());
+      cl.rotation.x = -Math.PI/2;
+      cl.position.set(-12, 0.02, -108);
+      scene.add(cl);
+      // Centre circle
+      const cc = new THREE.Mesh(
+        new THREE.RingGeometry(2.5, 2.62, 24), M.paper()
+      );
+      cc.rotation.x = -Math.PI/2;
+      cc.position.set(-12, 0.02, -108);
+      scene.add(cc);
+      // Perimeter lines
+      for(let side of [-1, 1]){
+        const perZ = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 14), M.paper());
+        perZ.rotation.x = -Math.PI/2;
+        perZ.position.set(-12 + side * 9, 0.02, -108);
+        scene.add(perZ);
+      }
+      for(let side of [-1, 1]){
+        const perX = new THREE.Mesh(new THREE.PlaneGeometry(18, 0.12), M.paper());
+        perX.rotation.x = -Math.PI/2;
+        perX.position.set(-12, 0.02, -108 + side * 7);
+        scene.add(perX);
+      }
+      // Track lanes around field (terracotta)
+      const track = new THREE.Mesh(new THREE.PlaneGeometry(22, 18), M.tileRed());
+      track.rotation.x = -Math.PI/2;
+      track.position.set(-12, 0.012, -108);
+      track.receiveShadow = true;
+      scene.add(track);
+    }
+
+    // Right sports courts (basketball/tennis)
+    {
+      // Court 1
+      const court1 = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), M.tileRed());
+      court1.rotation.x = -Math.PI/2;
+      court1.position.set(14, 0.015, -105);
+      court1.receiveShadow = true;
+      scene.add(court1);
+      // Centre line
+      const cl1 = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 6), M.paper());
+      cl1.rotation.x = -Math.PI/2;
+      cl1.position.set(14, 0.02, -105);
+      scene.add(cl1);
+      // Court 2
+      const court2 = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), M.tileRed());
+      court2.rotation.x = -Math.PI/2;
+      court2.position.set(14, 0.015, -112);
+      court2.receiveShadow = true;
+      scene.add(court2);
+      const cl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 6), M.paper());
+      cl2.rotation.x = -Math.PI/2;
+      cl2.position.set(14, 0.02, -112);
+      scene.add(cl2);
+    }
+
+    // ========================================================================
+    // ROW 8: Building 17 (Nursing, centre-left) — furthest north
+    // ========================================================================
+
+    // Building 17 — Faculty of Nursing (butterfly / cross shape with notched wings)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 6, d: 6 },         // center core
+        { x: 0, z: -3.8, w: 5, d: 2.2 },    // north wing
+        { x: 0, z: 3.8, w: 5, d: 2.2 },     // south wing
+        { x: 3.8, z: 0, w: 2.2, d: 5 },     // east wing
+        { x: -3.8, z: 0, w: 2.2, d: 5 },    // west wing
+        { x: -3.2, z: -3.2, w: 1.8, d: 1.8 }, // jagged offset corner 1
+        { x: 3.2, z: 3.2, w: 1.8, d: 1.8 }    // jagged offset corner 2
+      ],
+      x: -6, z: -122,
+      h: 9, floors: 3,
+      label: 'Bldg 17 — Nursing',
+      hasTower: true, towerSide: 1,
+      style: 'coral',
+    });
+
+    // ========================================================================
+    // PALM TREES (more accurate layout — palm-lined boulevards)
+    // ========================================================================
+    function palmTree(x, z, scale=1){
+      const g = new THREE.Group();
+      // Trunk (slightly curved look via 2 segments)
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16*scale, 0.3*scale, 4.5*scale, 6), M.stone());
+      trunk.position.set(x, 2.25*scale, z);
+      g.add(trunk);
+      // Crown — 8 fronds radiating outward
+      for(let i=0; i<8; i++){
+        const a = (i/8) * Math.PI*2 + (Math.random()-0.5)*0.2;
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.45*scale, 2.4*scale, 4), M.palm());
+        frond.position.set(
+          x + Math.cos(a)*0.7*scale,
+          (4.5 + 0.3)*scale,
+          z + Math.sin(a)*0.7*scale
+        );
+        frond.rotation.z = Math.cos(a) * 0.85;
+        frond.rotation.x = Math.sin(a) * 0.85;
+        g.add(frond);
+      }
+      // Centre cluster (denser crown hub)
+      const crown = new THREE.Mesh(new THREE.SphereGeometry(0.5*scale, 6, 4), M.palmD());
+      crown.position.set(x, 4.5*scale, z);
+      g.add(crown);
+      castShadow(g);
+      scene.add(g);
+      return g;
+    }
+
+    // ========================================================================
+    // CAMPUS WALKWAYS — connecting paths between building rows
+    // ========================================================================
+    function campusPath(x, z, w, d){
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.sandWarm());
+      p.rotation.x = -Math.PI/2;
+      p.position.set(x, 0.012, z);
+      p.receiveShadow = true;
+      scene.add(p);
+    }
+    // Main north-south spine (extended behind the main building)
+    campusPath(0, -50, 5, 80);
+    campusPath(0, -100, 4, 50);
+    // Cross paths at each row
+    campusPath(0, -28, 38, 3);
+    campusPath(0, -42, 38, 3);
+    campusPath(0, -56, 34, 3);
+    campusPath(0, -68, 34, 3);
+    campusPath(0, -80, 38, 3);
+    campusPath(0, -94, 38, 3);
+    campusPath(0, -108, 30, 3);
+
+    // ========================================================================
+    // ADDITIONAL PALM TREES — along rear campus
+    // ========================================================================
+    // Between building rows (scattered along central path)
+    for(let z = -30; z >= -120; z -= 8){
+      palmTree(-3, z, 0.9);
+      palmTree(3, z, 0.9);
+    }
+    // Around sports area
+    palmTree(-24, -102, 1.0);
+    palmTree(-24, -114, 1.0);
+    palmTree(22, -102, 1.0);
+    palmTree(22, -114, 1.0);
+    // Around building 17
+    palmTree(-14, -118, 1.0);
+    palmTree(6, -118, 1.0);
+    // Between buildings in each row
+    palmTree(-2, -35, 0.85);
+    palmTree(2, -35, 0.85);
+    palmTree(-2, -50, 0.85);
+    palmTree(2, -50, 0.85);
+    palmTree(-2, -62, 0.85);
+    palmTree(2, -62, 0.85);
+
+    // ========================================================================
+    // GRASS PATCHES (landscaped areas between walkways)
+    // ========================================================================
+    function grassPatch(x, z, w, d){
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), M.grass());
+      p.rotation.x = -Math.PI/2;
+      p.position.set(x, 0.015, z);
+      p.receiveShadow = true;
+      scene.add(p);
+    }
+
+    // ========================================================================
+    // ADDITIONAL GRASS PATCHES — between rows of buildings
+    // ========================================================================
+    grassPatch(-3, -35, 5, 8);
+    grassPatch(3, -35, 5, 8);
+    grassPatch(-3, -49, 5, 8);
+    grassPatch(3, -49, 5, 8);
+    grassPatch(-3, -62, 5, 8);
+    grassPatch(3, -62, 5, 8);
+    grassPatch(-3, -87, 5, 8);
+    grassPatch(3, -87, 5, 8);
+
+    // ========================================================================
+    // FRONT GATE (BUE entrance — arched gate with pillars)
+    // ========================================================================
+    function buildGate(){
+      const g = new THREE.Group();
+      for(let x of [-7, 7]){
+        const p = new THREE.Mesh(new THREE.BoxGeometry(1.8, 6, 1.8), M.coralRed());
+        p.position.set(x, 3, 44);
+        castShadow(p); g.add(p);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.5, 2.2), M.cream());
+        cap.position.set(x, 6.25, 44);
+        g.add(cap);
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 6), M.gold());
+        fin.position.set(x, 6.9, 44);
+        g.add(fin);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(15.5, 1.0, 0.8), M.coralRed());
+      beam.position.set(0, 6.5, 44);
+      g.add(beam);
+      const beamTrim = new THREE.Mesh(new THREE.BoxGeometry(15.7, 0.2, 0.9), M.cream());
+      beamTrim.position.set(0, 7.1, 44);
+      g.add(beamTrim);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 0.12), M.ink());
+      sign.position.set(0, 5.8, 44.42);
+      g.add(sign);
+      for(let x of [-16, 16]){
+        const w = new THREE.Mesh(new THREE.BoxGeometry(10, 2.0, 0.5), M.creamWarm());
+        w.position.set(x, 1, 44);
+        g.add(w);
+        const wTrim = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.2, 0.7), M.coralRed());
+        wTrim.position.set(x, 2.1, 44);
+        g.add(wTrim);
+      }
+      castShadow(g);
+      scene.add(g);
+      return g;
+    }
+    buildGate();
+
+    // ========================================================================
+    // COURTYARD FURNITURE (parasols, benches)
+    // ========================================================================
+    function parasol(x, z){
+      const g = new THREE.Group();
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6), M.stone());
+      pole.position.set(x, 0.9, z);
+      g.add(pole);
+      const top = new THREE.Mesh(new THREE.ConeGeometry(1.0, 0.5, 8), M.coralLight());
+      top.position.set(x, 2.05, z);
+      g.add(top);
+      castShadow(g);
+      scene.add(g);
+    }
+    parasol(10, 4); parasol(-10, 4);
+    parasol(10, 10); parasol(-10, 10);
+    parasol(10, -4); parasol(-10, -4);
+
+    function bench(x, z, rotY=0){
+      const g = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.4), M.stone());
+      seat.position.set(x, 0.45, z);
+      seat.rotation.y = rotY;
+      g.add(seat);
+      const legs1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.35), M.iron());
+      legs1.position.set(x - 0.4, 0.2, z);
+      g.add(legs1);
+      const legs2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.35), M.iron());
+      legs2.position.set(x + 0.4, 0.2, z);
+      g.add(legs2);
+      scene.add(g);
+    }
+    bench(12, 2); bench(12, 8); bench(-12, 2); bench(-12, 8);
+
+    scene.add = originalSceneAdd;
+
+    // -------- 3D Phone Model for Intro --------
+    const phoneGroup = new THREE.Group();
+    
+    // Chassis (outer case)
+    const phoneChassisGeo = new THREE.BoxGeometry(8, 15, 0.5);
+    const phoneChassisMat = new THREE.MeshStandardMaterial({
+      color: 0x111111,
+      roughness: 0.2,
+      metalness: 0.8,
+      transparent: true,
+      opacity: 1
+    });
+    const phoneChassis = new THREE.Mesh(phoneChassisGeo, phoneChassisMat);
+    phoneChassis.castShadow = true;
+    phoneChassis.receiveShadow = true;
+    phoneGroup.add(phoneChassis);
+
+    // Screen (front face glass)
+    const phoneScreenGeo = new THREE.BoxGeometry(7.6, 14.6, 0.05);
+    const phoneScreenMat = new THREE.MeshStandardMaterial({
+      color: 0x070b19,
+      emissive: 0x0a142c, // Subtle screen glow
+      roughness: 0.1,
+      metalness: 0.9,
+      transparent: true,
+      opacity: 1
+    });
+    const phoneScreen = new THREE.Mesh(phoneScreenGeo, phoneScreenMat);
+    phoneScreen.position.set(0, 0, 0.26);
+    phoneScreen.receiveShadow = true;
+    phoneGroup.add(phoneScreen);
+
+    // Camera Notch (at the top center)
+    const notchGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12);
+    const notchMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.1 });
+    const notch = new THREE.Mesh(notchGeo, notchMat);
+    notch.rotation.x = Math.PI / 2;
+    notch.position.set(0, 6.8, 0.28);
+    phoneGroup.add(notch);
+
+    scene.add(phoneGroup);
+
+    // Initial position setup for phone and campusGroup hologram
+    let inIntroMode = true;
+    
+    // Scale down BUE campus and position it to sit on the phone screen
+    campusGroup.scale.set(0.045, 0.045, 0.045);
+    campusGroup.rotation.set(-1.0, 0.5, -0.05);
+    campusGroup.position.set(0, 4.3, 44.3);
+
+    // Match phone group rotation and position
+    phoneGroup.rotation.copy(campusGroup.rotation);
+    phoneGroup.position.copy(campusGroup.position);
+    phoneGroup.position.y -= 0.12;
+
+    // -------- Camera waypoints per slide --------
+    // Each: position, lookAt, fov (optional)
+    // Main building centred at (0,0,-12), dome apex ~20, towers ~15h
+    // Faculty buildings at x=±32, z=-10; Auditorium at z=-36; Gate at z=44
+    const waypoints = [
+      // 0 — Cover: wide aerial, sun on right — sweeping campus view
+      { pos: [ 0,  32, 70], look: [ 0,  8, -12], fov: 60 },
+      // 1 — The Industry: courtyard looking north at the grand facade
+      { pos: [ 0,   5, 28], look: [ 0,  8, -12], fov: 58 },
+      // 2 — The Brief: close on FCMM faculty building (east side)
+      { pos: [ 38,  8, -8], look: [ 32, 5, -10], fov: 55 },
+      // 3 — Expectation vs Reality: elevated view down the grand axis
+      { pos: [ 0,  18, 32], look: [ 0,  6, -12], fov: 52 },
+      // 4 — Output (Reels): east of the palm-lined boulevard
+      { pos: [ 14,  6, 16], look: [ 0,  4, -12], fov: 55 },
+      // 5 — Series: west plaza looking east across campus
+      { pos: [-14,  8,  4], look: [ 12, 5, -8], fov: 60 },
+      // 6 — Live Events: approaching the rear auditorium dome
+      { pos: [ 5,   7, -22], look: [ 0,  5, -36], fov: 55 },
+      // 7 — Numbers: high wide aerial from the west
+      { pos: [-26, 26, 32], look: [ 0,  6, -8], fov: 62 },
+      // 8 — Framework: from the right, showcasing main facade + dome
+      { pos: [ 16,  5,  4], look: [ 0,  8, -12], fov: 55 },
+      // 9 — Challenges: low intimate angle on the grand staircase
+      { pos: [ 0,   3,  4], look: [ 0,  7, -12], fov: 60 },
+      // 10 — Recommendations: from outside the front gate looking in
+      { pos: [ 0,   6, 52], look: [ 0, 10, -8], fov: 64 },
+      // 11 — Closing: angled aerial panoramic
+      { pos: [ 20, 18, 28], look: [ 0,  8, -12], fov: 56 },
+      // 12 — Thank You: wide aerial pullback
+      { pos: [ 0,  32, 70], look: [ 0,  8, -12], fov: 60 }
+    ];
+
+    // -------- Slide navigation --------
+    const TOTAL = 13;
+    const stage = document.getElementById('stage');
+    const slides = Array.from(stage.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const rail = document.getElementById('navRail');
+    let current = -1;
+    const lookTarget = new THREE.Vector3(0,4,0);
+
+    // Build nav rail
+    for(let i=0; i<TOTAL; i++){
+      const d = document.createElement('div');
+      d.className = 'nav-dot';
+      d.textContent = String(i+1).padStart(2,'0');
+      d.dataset.idx = i;
+      d.addEventListener('click', () => goTo(i, true));
+      rail.appendChild(d);
+    }
+    const dots = rail.querySelectorAll('.nav-dot');
+
+    function setActive(idx){
+      slides.forEach((s, i) => s.dataset.active = (i === idx) ? 'true' : 'false');
+      dots.forEach((d, i) => d.dataset.active = (i === idx) ? 'true' : 'false');
+      counter.innerHTML = `<b>${String(idx+1).padStart(2,'0')}</b><span>/</span><span>${String(TOTAL).padStart(2,'0')}</span>`;
+    }
+
+    function goTo(idx, userInitiated=false){
+      if(inIntroMode) return;
+      if(idx < 0) idx = 0;
+      if(idx > TOTAL-1) idx = TOTAL-1;
+      if(idx === current) return;
+
+      const wp = waypoints[idx];
+      const dur = userInitiated ? 1.4 : 1.6;
+
+      // Animate camera position + look target + fov
+      const fromPos = camera.position.clone();
+      const toPos = new THREE.Vector3(...wp.pos);
+      const fromLook = lookTarget.clone();
+      const toLook = new THREE.Vector3(...wp.look);
+      const fromFov = camera.fov, toFov = wp.fov || 60;
+
+      const obj = { t: 0 };
+      gsap.to(obj, {
+        t: 1, duration: dur, ease: 'power2.inOut',
+        onUpdate(){
+          const k = obj.t;
+          camera.position.lerpVectors(fromPos, toPos, k);
+          lookTarget.lerpVectors(fromLook, toLook, k);
+          camera.fov = fromFov + (toFov - fromFov) * k;
+          camera.updateProjectionMatrix();
+          camera.lookAt(lookTarget);
+        },
+        onComplete(){ camera.lookAt(lookTarget); startDrift(); }
+      });
+
+      // Animate sun warmth slightly (cover vs closing) for atmosphere
+      const sunWarmth = 0xFFF1DC;
+      const closingWarmth = 0xFFD8A8;
+      const target = (idx === 11) ? closingWarmth : (idx === 0 ? 0xFFEBC8 : sunWarmth);
+      gsap.to(sun.color, { r: ((target>>16)&255)/255, g: ((target>>8)&255)/255, b: (target&255)/255, duration: dur, ease: 'power2.inOut' });
+
+      // Hemisphere tint
+      const hemiWarm = 0xFFD8A8, hemiCool = 0xFFE4C4;
+      const hTarget = (idx === 11) ? hemiWarm : hemiCool;
+      gsap.to(hemi.color, { r: ((hTarget>>16)&255)/255, g: ((hTarget>>8)&255)/255, b: (hTarget&255)/255, duration: dur, ease: 'power2.inOut' });
+
+      current = idx;
+      setActive(idx);
+    }
+
+    // Keyboard nav
+    let lastKey = 0;
+    window.addEventListener('keydown', (e) => {
+      if(e.repeat) return;
+      if (inIntroMode) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const startBtn = document.getElementById('startBtn');
+          if (startBtn) startBtn.click();
+        }
+        return;
+      }
+      if(e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown'){ e.preventDefault(); goTo(current+1, true); }
+      else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ e.preventDefault(); goTo(current-1, true); }
+      else if(e.key === 'Home'){ e.preventDefault(); goTo(0, true); }
+      else if(e.key === 'End'){ e.preventDefault(); goTo(TOTAL-1, true); }
+    });
+
+    // Wheel nav (debounced)
+    let wheelLock = false;
+    window.addEventListener('wheel', (e) => {
+      if(wheelLock) return;
+      if(inIntroMode) return;
+      if(Math.abs(e.deltaY) < 12) return;
+      wheelLock = true;
+      goTo(current + (e.deltaY > 0 ? 1 : -1), true);
+      setTimeout(() => { wheelLock = false; }, 800);
+    }, { passive: true });
+
+    // Reel click-to-play (slide 4 only)
+    document.querySelectorAll('.reel').forEach(reel => {
+      reel.addEventListener('click', () => {
+        const v = reel.querySelector('video');
+        const overlay = reel.querySelector('.reel-play');
+        if(!v) return;
+        if(v.paused){ v.play(); overlay.style.opacity = 0; }
+        else { v.pause(); overlay.style.opacity = 1; }
+      });
+    });
+    // Auto-pause reels when leaving slide 5
+    function pauseAllReels(){
+      document.querySelectorAll('.reel video').forEach(v => { v.pause(); v.currentTime = 0; });
+      document.querySelectorAll('.reel .reel-play').forEach(o => o.style.opacity = 1);
+    }
+
+    // -------- Slide 5 Carousel logic --------
+    (function initCarousel(){
+      const slide = document.querySelector('.slide[data-slide="5"]');
+      if (!slide) return;
+      const carousel = slide.querySelector('.glass-carousel');
+      if (!carousel) return;
+      
+      const cSlides = carousel.querySelectorAll('.carousel-slide');
+      const dots = carousel.querySelectorAll('.carousel-dot');
+      const counter = carousel.querySelector('.carousel-counter');
+      const prevBtn = carousel.querySelector('.prev-btn');
+      const nextBtn = carousel.querySelector('.next-btn');
+      let currentIndex = 0;
+      
+      function showSlide(idx) {
+        if (idx < 0) idx = cSlides.length - 1;
+        if (idx >= cSlides.length) idx = 0;
+        currentIndex = idx;
+        
+        cSlides.forEach((s, i) => {
+          s.style.opacity = (i === idx) ? '1' : '0';
+          if (i === idx) s.classList.add('active');
+          else s.classList.remove('active');
+        });
+        
+        dots.forEach((d, i) => {
+          if (i === idx) d.classList.add('active');
+          else d.classList.remove('active');
+          d.style.background = (i === idx) ? 'var(--ink)' : 'rgba(0,0,0,0.2)';
+        });
+        
+        if (counter) {
+          counter.textContent = `${idx + 1} / ${cSlides.length}`;
+        }
+      }
+      
+      prevBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showSlide(currentIndex - 1);
+      });
+      
+      nextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showSlide(currentIndex + 1);
+      });
+      
+      dots.forEach((d, i) => {
+        d.addEventListener('click', (e) => {
+          e.stopPropagation();
+          showSlide(i);
+        });
+      });
+      
+      window.nextCarouselSlide = function() {
+        showSlide(currentIndex + 1);
+      };
+      
+      window.resetCarousel = function() {
+        showSlide(0);
+      };
+    })();
+
+    // -------- Slide 5 Virtual Cursor & Text Highlight GSAP Animation --------
+    let virtualCursorTL = null;
+
+    // Helper to calculate layout offsets recursively up to the slide parent, ignoring CSS scaling/transforms.
+    function getElementOffset(el, parent) {
+      let x = 0;
+      let y = 0;
+      let current = el;
+      while (current && current !== parent) {
+        x += current.offsetLeft;
+        y += current.offsetTop;
+        current = current.offsetParent;
+      }
+      return { x, y };
+    }
+
+    function runVirtualCursorAnimation() {
+      if (virtualCursorTL) virtualCursorTL.kill();
+      
+      const slide = document.querySelector('.slide[data-slide="5"]');
+      const cursor = document.getElementById('virtualCursor');
+      const highlightBg = slide ? slide.querySelector('.highlight-bg') : null;
+      const highlightText = slide ? slide.querySelector('.highlight-text') : null;
+      const carousel = slide ? slide.querySelector('.glass-carousel') : null;
+      const nextBtn = carousel ? carousel.querySelector('.next-btn') : null;
+      
+      if (!slide || !cursor || !highlightBg || !highlightText || !carousel || !nextBtn) return;
+      
+      gsap.killTweensOf([cursor, highlightBg, carousel]);
+      gsap.set(cursor, { opacity: 0, x: 0, y: 0, scale: 1 });
+      gsap.set(highlightBg, { scaleX: 0 });
+      gsap.set(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)" });
+      
+      // Calculate layout coordinates statically using offsetParent recursively, immune to scaling
+      const textOffset = getElementOffset(highlightText, slide);
+      const btnOffset = getElementOffset(nextBtn, slide);
+      
+      // Target points: align the tip of the pointer (4.5px from left, 3px from top of SVG)
+      const startX = textOffset.x - 4.5;
+      const startY = textOffset.y + highlightText.offsetHeight / 2 - 3;
+      
+      const endX = textOffset.x + highlightText.offsetWidth - 4.5;
+      const endY = textOffset.y + highlightText.offsetHeight / 2 - 3;
+      
+      const btnX = btnOffset.x + nextBtn.offsetWidth / 2 - 4.5;
+      const btnY = btnOffset.y + nextBtn.offsetHeight / 2 - 3;
+      
+      // Hardcoded fallback/reference boundaries based on normal layout space
+      const slideWidth = 1200; // design width
+      const slideHeight = 675; // design height
+
+      virtualCursorTL = gsap.timeline({ delay: 0.8 });
+      
+      virtualCursorTL.set(cursor, { x: slideWidth - 60, y: slideHeight - 60, opacity: 0 })
+        .to(cursor, { opacity: 1, x: startX, y: startY, duration: 1.4, ease: "power2.out" })
+        .to(cursor, { x: endX, y: endY, duration: 1.2, ease: "power1.inOut" })
+        .to(highlightBg, { scaleX: 1, duration: 1.2, ease: "power1.inOut" }, "<")
+        .to({}, { duration: 0.4 })
+        .to(cursor, { x: btnX, y: btnY, duration: 1.2, ease: "power2.out" })
+        .to(carousel, { scale: 1.05, boxShadow: "0 25px 55px rgba(0,0,0,0.2)", duration: 0.4, ease: "power2.out" }, "-=0.3")
+        .to(cursor, { scale: 0.75, duration: 0.15 })
+        .call(() => {
+          if (window.nextCarouselSlide) window.nextCarouselSlide();
+        })
+        .to(cursor, { scale: 1, duration: 0.15 })
+        .to({}, { duration: 0.8 })
+        .to(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)", duration: 0.5, ease: "power2.out" })
+        .to(cursor, { x: slideWidth - 60, y: slideHeight - 60, opacity: 0, duration: 1.0, ease: "power2.in" }, "-=0.3")
+        .to(highlightBg, { scaleX: 0, duration: 0.8, ease: "power2.out" }, "-=0.8");
+    }
+    
+    function resetVirtualCursorAnimation() {
+      if (virtualCursorTL) {
+        virtualCursorTL.kill();
+        virtualCursorTL = null;
+      }
+      const slide = document.querySelector('.slide[data-slide="5"]');
+      const cursor = document.getElementById('virtualCursor');
+      const highlightBg = slide ? slide.querySelector('.highlight-bg') : null;
+      const carousel = slide ? slide.querySelector('.glass-carousel') : null;
+      
+      if (cursor) gsap.set(cursor, { opacity: 0 });
+      if (highlightBg) gsap.set(highlightBg, { scaleX: 0 });
+      if (carousel) gsap.set(carousel, { scale: 1, boxShadow: "0 15px 35px rgba(0,0,0,0.12)" });
+      if (window.resetCarousel) window.resetCarousel();
+    }
+
+    const origSet = setActive;
+    setActive = function(idx){
+      origSet(idx);
+      if(idx !== 5) pauseAllReels();
+      
+      // Auto-play/pause hero videos in Slide 6 and Slide 10
+      slides.forEach((s, i) => {
+        const video = s.querySelector('.hero-media video');
+        if (video) {
+          if (i === idx) {
+            video.currentTime = 0;
+            video.play().catch(err => console.log("Video auto-play blocked: ", err));
+          } else {
+            video.pause();
+            video.currentTime = 0;
+          }
+        }
+      });
+
+      // Virtual Cursor trigger for Slide 5
+      if (idx === 5) {
+        setTimeout(runVirtualCursorAnimation, 600);
+      } else {
+        resetVirtualCursorAnimation();
+      }
+
+      // Animate KPI numbers on the active slide (counters)
+      const activeSlide = slides[idx];
+      if(activeSlide){
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        activeSlide.querySelectorAll('.num').forEach(el => {
+          const raw = el.textContent.trim();
+          const m = raw.match(/^([^\d\.]*)([\d,\.]+)([^\d\.]*)$/);
+          if(!m) return;
+          const prefix = m[1] || '';
+          const body = parseFloat(m[2].replace(/,/g, ''));
+          const suffix = m[3] || '';
+          if(isNaN(body)) return;
+          if(reduce){ return; }
+          el.dataset.num = raw;
+          el.textContent = prefix + '0' + suffix;
+          const obj = { v: 0 };
+          gsap.to(obj, {
+            v: body, duration: 1.4, ease: 'power2.out', delay: 0.4,
+            onUpdate(){
+              const v = obj.v;
+              const formatted = (body >= 100) ? Math.round(v).toLocaleString('en-US') : v.toFixed(1).replace(/\.0$/, '');
+              el.textContent = prefix + formatted + suffix;
+            }
+          });
+        });
+      }
+    };
+
+    // -------- Camera drift during hold (subtle parallax) --------
+    let driftTween = null;
+    function startDrift(){
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if(driftTween) driftTween.kill();
+      const t = lookTarget.clone();
+      const dx = (Math.random() - 0.5) * 0.8;
+      const dy = (Math.random() - 0.5) * 0.4;
+      driftTween = gsap.to(t, {
+        x: t.x + dx, y: t.y + dy, duration: 7 + Math.random() * 3,
+        yoyo: true, repeat: -1, ease: 'sine.inOut',
+        onUpdate(){ lookTarget.copy(t); }
+      });
+    }
+
+    // -------- Boot: render a frame then go to slide 0 --------
+    function onResize(){
+      const w = window.innerWidth, h = window.innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w/h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', onResize);
+
+    // Initial frame (set to close-up phone view for the intro)
+    onResize();
+    camera.position.set(0, 8.2, 51.5);
+    lookTarget.set(0, 4.3, 44.3);
+    camera.fov = 60;
+    camera.updateProjectionMatrix();
+    camera.lookAt(lookTarget);
+    setActive(0);
+    current = 0;
+
+    // Render loop
+    let time = 0;
+    function loop(){
+      time += 0.015;
+      
+      // Animate clouds
+      if (clouds && clouds.length > 0) {
+        clouds.forEach(c => {
+          c.position.x += c.userData.speed;
+          if (c.position.x > 180) {
+            c.position.x = -180;
+            c.position.z = (Math.random() - 0.5) * 320;
+          }
+        });
+      }
+
+      if (inIntroMode) {
+        // Levitating phone and mini-campus hologram sinus wave
+        const yOffset = Math.sin(time * 1.3) * 0.18;
+        const rotOffset = Math.sin(time * 0.6) * 0.03;
+        
+        phoneGroup.position.y = 4.18 + yOffset;
+        phoneGroup.rotation.y = 0.5 + rotOffset;
+        
+        campusGroup.position.copy(phoneGroup.position);
+        campusGroup.position.y += 0.12; // offset to sit on screen
+        campusGroup.rotation.copy(phoneGroup.rotation);
+      } else if (isDayNightCycling) {
+        // Increment day-night progress slowly (~35s full cycle)
+        dayNightTime += 0.003;
+        
+        // Sun position
+        const sunAngle = dayNightTime;
+        const radius = 130;
+        const sunX = Math.cos(sunAngle) * radius;
+        const sunY = Math.sin(sunAngle) * radius;
+        const sunZ = Math.sin(sunAngle * 0.5) * 40;
+        
+        sun.position.set(sunX, sunY, sunZ);
+        if (sunMesh) sunMesh.position.set(sunX, sunY, sunZ);
+        
+        // Moon position (opposite to sun)
+        const moonX = -sunX;
+        const moonY = -sunY;
+        const moonZ = -sunZ;
+        if (moonMesh) moonMesh.position.set(moonX, moonY, moonZ);
+        
+        // nightWeight: 0 is full day, 1 is full night
+        const nightWeight = Math.max(0, Math.min(1, (15 - sunY) / 40));
+        
+        // 1. Sun light intensity and sunset/sunrise coloring
+        sun.intensity = 1.7 * (1 - nightWeight);
+        const sunsetBlend = Math.max(0, Math.min(1, (30 - Math.abs(sunY)) / 30));
+        if (sunY > 0) {
+          sun.color.setHex(0xFFF4E0).lerp(new THREE.Color(0xFF8844), sunsetBlend * 0.7);
+        } else {
+          sun.color.setHex(0x000000);
+        }
+        
+        // 2. Ambient and hemisphere lights dim & color shift
+        amb.intensity = 0.28 * (1 - nightWeight) + 0.04 * nightWeight;
+        amb.color.setHex(0xFFFFFF).lerp(new THREE.Color(0x1a2e4c), nightWeight);
+        
+        hemi.intensity = 0.6 * (1 - nightWeight) + 0.08 * nightWeight;
+        hemi.color.setHex(0xFFE4C4).lerp(new THREE.Color(0x1a237e), nightWeight);
+        hemi.groundColor.setHex(0xDCC8A6).lerp(new THREE.Color(0x020617), nightWeight);
+        
+        // 3. Sky dome gradient interpolation
+        const dayTop = new THREE.Color(0x78B4D4);
+        const dayMid = new THREE.Color(0xD8D0BC);
+        const dayBottom = new THREE.Color(0xF0D8B4);
+        const nightTop = new THREE.Color(0x030712);
+        const nightMid = new THREE.Color(0x0b1329);
+        const nightBottom = new THREE.Color(0x111827);
+        
+        if (skyUniforms) {
+          skyUniforms.topColor.value.copy(dayTop).lerp(nightTop, nightWeight);
+          skyUniforms.midColor.value.copy(dayMid).lerp(nightMid, nightWeight);
+          skyUniforms.bottomColor.value.copy(dayBottom).lerp(nightBottom, nightWeight);
+        }
+        
+        // 4. Fog interpolation
+        const dayFog = new THREE.Color(0xE0D8C8);
+        const nightFog = new THREE.Color(0x080e1a);
+        scene.fog.color.copy(dayFog).lerp(nightFog, nightWeight);
+        scene.fog.near = 80 - 30 * nightWeight;
+        scene.fog.far = 240 - 100 * nightWeight;
+        
+        // 5. Cloud color shift
+        if (cloudMat) {
+          cloudMat.color.setHex(0xffffff).lerp(new THREE.Color(0x2d3748), nightWeight);
+        }
+        
+        // 6. University Window Lights Glow (emissive tuning)
+        if (sharedGlassMat) {
+          sharedGlassMat.color.setHex(PAL.glass).lerp(new THREE.Color(0xffbb44), nightWeight);
+          sharedGlassMat.emissive.setHex(0xff8c1a);
+          sharedGlassMat.emissiveIntensity = nightWeight * 1.6;
+        }
+        if (sharedGlassWarmMat) {
+          sharedGlassWarmMat.color.setHex(PAL.glassWarm).lerp(new THREE.Color(0xffd066), nightWeight);
+          sharedGlassWarmMat.emissive.setHex(0xffaa22);
+          sharedGlassWarmMat.emissiveIntensity = nightWeight * 1.8;
+        }
+      }
+      
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    // Cinematic start transition handler
+    const startBtn = document.getElementById('startBtn');
+    const introOverlay = document.getElementById('introOverlay');
+
+    startBtn.addEventListener('click', () => {
+      if (!inIntroMode) return;
+      inIntroMode = false; // Stop the render loop levitation override
+
+      // Disable button and fade out overlay
+      startBtn.style.pointerEvents = 'none';
+      gsap.to(introOverlay, { opacity: 0, duration: 1.2, onComplete() { introOverlay.style.display = 'none'; } });
+
+      // Create transition timeline
+      const tl = gsap.timeline({
+        onComplete() {
+          // Set body to ready to fade in HUD and other slides text
+          document.body.dataset.ready = "true";
+          // Start the drift effect
+          startDrift();
+        }
+      });
+
+      // 1. Camera pans *into* the phone screen (zoom in close)
+      tl.to(camera.position, {
+        x: 0, y: 4.5, z: 44.6,
+        duration: 1.6,
+        ease: 'power3.inOut'
+      }, 0);
+      tl.to(lookTarget, {
+        x: 0, y: 4.3, z: 44.3,
+        duration: 1.6,
+        ease: 'power3.inOut'
+      }, 0);
+
+      // 2. Phone scales up massive (flies past camera) and fades out
+      tl.to(phoneChassis.scale, { x: 5, y: 5, z: 5, duration: 1.8, ease: 'power2.in' }, 0);
+      tl.to(phoneScreen.scale, { x: 5, y: 5, z: 5, duration: 1.8, ease: 'power2.in' }, 0);
+      tl.to(phoneChassisMat, { opacity: 0, duration: 1.4, ease: 'power1.out' }, 0.4);
+      tl.to(phoneScreenMat, { opacity: 0, duration: 1.4, ease: 'power1.out' }, 0.4);
+
+      // 3. Campus group expands, rotates, and moves to world center (0,0,0)
+      tl.to(campusGroup.scale, {
+        x: 1.0, y: 1.0, z: 1.0,
+        duration: 2.2,
+        ease: 'power3.inOut'
+      }, 0.2);
+      tl.to(campusGroup.position, {
+        x: 0, y: 0, z: 0,
+        duration: 2.2,
+        ease: 'power3.inOut'
+      }, 0.2);
+      tl.to(campusGroup.rotation, {
+        x: 0, y: 0, z: 0,
+        duration: 2.2,
+        ease: 'power3.inOut'
+      }, 0.2);
+
+      // 4. Transition sky gradient and fog from night to day
+      if (skyUniforms) {
+        tl.to(skyUniforms.topColor.value, { r: 0x78/255, g: 0xB4/255, b: 0xD4/255, duration: 2.2, ease: 'power2.out' }, 0.2);
+        tl.to(skyUniforms.midColor.value, { r: 0xD8/255, g: 0xD0/255, b: 0xBC/255, duration: 2.2, ease: 'power2.out' }, 0.2);
+        tl.to(skyUniforms.bottomColor.value, { r: 0xF0/255, g: 0xD8/255, b: 0xB4/255, duration: 2.2, ease: 'power2.out' }, 0.2);
+      }
+      tl.to(scene.background, { r: 0xA8/255, g: 0xC8/255, b: 0xE0/255, duration: 2.2, ease: 'power2.out' }, 0.2);
+      tl.to(scene.fog.color, { r: 0xE0/255, g: 0xD8/255, b: 0xC8/255, duration: 2.2, ease: 'power2.out' }, 0.2);
+      tl.to(scene.fog, { near: 80, far: 240, duration: 2.2, ease: 'power2.out' }, 0.2);
+
+      // 5. Pan the camera back to the sweeping Slide 0 cover waypoint
+      const coverWaypoint = waypoints[0];
+      tl.to(camera.position, {
+        x: coverWaypoint.pos[0], y: coverWaypoint.pos[1], z: coverWaypoint.pos[2],
+        duration: 2.4,
+        ease: 'power3.out'
+      }, 1.4);
+      tl.to(lookTarget, {
+        x: coverWaypoint.look[0], y: coverWaypoint.look[1], z: coverWaypoint.look[2],
+        duration: 2.4,
+        ease: 'power3.out',
+        onUpdate() { camera.lookAt(lookTarget); }
+      }, 1.4);
+      
+      // Clean up phone after animation completes to free memory
+      tl.call(() => {
+        scene.remove(phoneGroup);
+        phoneChassisGeo.dispose();
+        phoneChassisMat.dispose();
+        phoneScreenGeo.dispose();
+        phoneScreenMat.dispose();
+        notchGeo.dispose();
+        notchMat.dispose();
+        isDayNightCycling = true; // Start the day-night cycle!
+      });
+    });
+
+    // Hide loader after a short delay (lets first frame paint)
+    setTimeout(() => {
+      document.getElementById('loader').dataset.done = 'true';
+    }, 700);
+
+    // -------- Unified Media Lightbox Logic --------
+    (() => {
+      const lightbox = document.getElementById('mediaLightbox');
+      const lightboxVideo = document.getElementById('lightboxVideo');
+      const lightboxImage = document.getElementById('lightboxImage');
+      const lightboxContent = document.getElementById('lightboxContent');
+      const lightboxClose = document.getElementById('lightboxClose');
+
+      if (!lightbox || !lightboxVideo || !lightboxImage || !lightboxContent || !lightboxClose) return;
+
+      function openLightbox(type, src) {
+        // Hide both first
+        lightboxVideo.style.display = 'none';
+        lightboxImage.style.display = 'none';
+        lightboxVideo.src = '';
+        lightboxImage.src = '';
+
+        if (type === 'video') {
+          lightboxVideo.src = src;
+          lightboxVideo.muted = false; // play unmuted in full screen
+          lightboxVideo.style.display = 'block';
+          lightboxVideo.load();
+          lightboxVideo.play().catch(e => console.log("Lightbox autoplay blocked:", e));
+        } else if (type === 'image') {
+          lightboxImage.src = src;
+          lightboxImage.style.display = 'block';
+        }
+
+        // Show overlay with fade/scale animation
+        lightbox.style.display = 'flex';
+        // Force reflow
+        lightbox.offsetHeight;
+        lightbox.style.opacity = '1';
+        lightboxContent.style.transform = 'scale(1)';
+      }
+      window.openLightbox = openLightbox;
+
+      function closeLightbox() {
+        lightbox.style.opacity = '0';
+        lightboxContent.style.transform = 'scale(0.95)';
+        
+        // Pause any video
+        lightboxVideo.pause();
+        
+        setTimeout(() => {
+          lightbox.style.display = 'none';
+          lightboxVideo.src = '';
+          lightboxImage.src = '';
+        }, 400); // match transition duration
+      }
+
+      // Close events
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lightboxContent) {
+          closeLightbox();
+        }
+      });
+      // Escape key to close
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.style.display === 'flex') {
+          closeLightbox();
+        }
+      });
+
+      // Bind click triggers
+      // Slide 5 Reels
+      document.querySelectorAll('.reel').forEach(reel => {
+        reel.addEventListener('click', () => {
+          const src = reel.getAttribute('data-src') || reel.querySelector('video')?.getAttribute('src');
+          if (src) openLightbox('video', src);
+        });
+      });
+
+      // Slide 6 & Slide 10 Hero Videos
+      document.querySelectorAll('.hero-media video').forEach(vid => {
+        vid.style.cursor = 'pointer';
+        vid.parentElement.style.cursor = 'pointer';
+        vid.parentElement.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const src = vid.getAttribute('src');
+          if (src) openLightbox('video', src);
+        });
+      });
+
+      // Slide 5 Active Carousel Image
+      document.querySelectorAll('.carousel-slide img').forEach(img => {
+        img.style.cursor = 'pointer';
+        img.addEventListener('click', (e) => {
+          if (img.parentElement.classList.contains('active')) {
+            e.stopPropagation();
+            const src = img.getAttribute('src');
+            if (src) openLightbox('image', src);
+          }
+        });
+      });
+    })();
+
+    // -------- Slide 11 Waterfall Grid Initialization --------
+    function getWaterfallImages() {
+      const images = [];
+      const missing = new Set([4000, 4007, 4051, 4052, 4064, 4081]);
+      for (let i = 3931; i <= 4082; i++) {
+        if (!missing.has(i)) {
+          images.push(`april open day thumbnails/IMG_${i}.jpg`);
+        }
+      }
+      return images;
+    }
+
+    function createWaterfallItem(src) {
+      const item = document.createElement('div');
+      item.className = 'waterfall-item';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = 'Thumbnail';
+      img.loading = 'lazy';
+      
+      img.addEventListener('click', () => {
+        if (typeof window.openLightbox === 'function') {
+          window.openLightbox('image', src);
+        }
+      });
+      
+      item.appendChild(img);
+      return item;
+    }
+
+    function populateWaterfallTrack(track, imgList) {
+      if (!track) return;
+      const doubleList = [...imgList, ...imgList];
+      doubleList.forEach(src => {
+        const item = createWaterfallItem(src);
+        track.appendChild(item);
+      });
+    }
+
+    function initWaterfallGrid() {
+      const t1 = document.getElementById('waterfall-track-1');
+      const t2 = document.getElementById('waterfall-track-2');
+      const t3 = document.getElementById('waterfall-track-3');
+      if (!t1 || !t2 || !t3) return;
+
+      const images = getWaterfallImages();
+      const cols = [[], [], []];
+      images.forEach((img, idx) => {
+        cols[idx % 3].push(img);
+      });
+
+      populateWaterfallTrack(t1, cols[0]);
+      populateWaterfallTrack(t2, cols[1]);
+      populateWaterfallTrack(t3, cols[2]);
+    }
+    initWaterfallGrid();
+
+    // Expose for debugging
+    window.__campus = { scene, camera, goTo, slides, waypoints };
+
+  })();
+  </script>
+</body>
+</html>

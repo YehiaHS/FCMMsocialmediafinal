@@ -95,6 +95,7 @@
     flex-direction:column;
     justify-content:center;
     overflow:hidden;
+    will-change:transform, opacity; /* GPU-accelerated transitions */
   }
   .slide[data-active="true"]{
     opacity:1;visibility:visible;pointer-events:auto;
@@ -139,7 +140,8 @@
   .slide[data-slide="7"] .slide-inner > div:first-child,
   .slide[data-slide="8"] .slide-inner > div:first-child,
   .slide[data-slide="9"] .slide-inner > div:first-child,
-  .slide[data-slide="10"] .slide-inner > div:first-child{
+  .slide[data-slide="10"] .slide-inner > div:first-child,
+  .slide[data-slide="11"] .slide-inner > div:first-child{
     position:relative;isolation:isolate;
   }
   .slide[data-slide="1"] .slide-inner > div:first-child::before,
@@ -151,7 +153,8 @@
   .slide[data-slide="7"] .slide-inner > div:first-child::before,
   .slide[data-slide="8"] .slide-inner > div:first-child::before,
   .slide[data-slide="9"] .slide-inner > div:first-child::before,
-  .slide[data-slide="10"] .slide-inner > div:first-child::before{
+  .slide[data-slide="10"] .slide-inner > div:first-child::before,
+  .slide[data-slide="11"] .slide-inner > div:first-child::before{
     content:"";position:absolute;
     top:-40px;left:-90px;right:-60px;bottom:-50px;
     z-index:-1;pointer-events:none;
@@ -187,6 +190,7 @@
     font-family:'Inter',sans-serif;font-weight:400;
     font-size:clamp(20px, 1.6vw, 26px);line-height:1.55;
     color:var(--ink-soft);max-width:54ch;margin-top:18px;
+    letter-spacing:0.005em; /* Subtle breathing room for body text */
   }
   .lede strong{color:var(--ink);font-weight:600}
   .lede.compact{max-width:44ch}
@@ -224,11 +228,11 @@
     border-radius:24px;
     padding:28px 28px 30px;
     box-shadow:0 12px 30px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(255,255,255,0.2);
-    transition:transform 300ms ease, box-shadow 300ms ease;
+    transition:transform 350ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 350ms ease;
   }
   .pillar:hover{
-    transform:translateY(-4px);
-    box-shadow:0 20px 40px rgba(0,0,0,0.1), inset 0 0 0 1px rgba(255,255,255,0.3);
+    transform:translateY(-5px) rotate(-0.3deg);
+    box-shadow:0 24px 48px rgba(0,0,0,0.12), inset 0 0 0 1px rgba(255,255,255,0.35);
   }
   .pillar .ph{
     font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;
@@ -289,9 +293,12 @@
     position:relative;
   }
   .quote-card::before{
-    content:"\201C";position:absolute;top:-22px;left:18px;
+    content:"\201C";position:absolute;top:-18px;left:22px;
     font-family:'Playfair Display',serif;font-size:94px;line-height:1;
-    color:var(--apricot-deep);padding:0 10px;
+    background:linear-gradient(135deg, var(--apricot-deep) 30%, #D4766A 100%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    background-clip:text;color:var(--apricot-deep);
+    padding:0 10px;opacity:0.85;
   }
   .quote-card p{
     font-family:'Playfair Display',serif;font-style:italic;font-weight:500;
@@ -389,6 +396,11 @@
     border-radius:20px;
     padding:26px 28px;max-width:46ch;
     box-shadow:0 15px 40px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(255,255,255,0.25);
+    transition:transform 350ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 350ms ease;
+  }
+  .card:hover{
+    transform:translateY(-2px);
+    box-shadow:0 20px 48px rgba(0,0,0,0.09), inset 0 0 0 1px rgba(255,255,255,0.35);
   }
 
   /* ===========================================================
@@ -399,17 +411,18 @@
     display:flex;flex-direction:column;gap:10px;align-items:flex-end;
   }
   .nav-dot{
-    width:38px;height:38px;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.35);
+    width:38px;height:38px;border:1.5px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.35);
     display:flex;align-items:center;justify-content:center;cursor:pointer;
     font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:12px;
+    font-variant-numeric:tabular-nums;
     color:var(--ink);backdrop-filter:blur(10px) saturate(120%);
     -webkit-backdrop-filter:blur(10px) saturate(120%);
     border-radius:50%;
     box-shadow:0 4px 12px rgba(0,0,0,0.08);
-    transition:background 200ms, color 200ms, transform 200ms;
+    transition:background 250ms ease, color 250ms ease, transform 250ms cubic-bezier(0.16, 1, 0.3, 1), border-color 250ms ease, box-shadow 250ms ease;
   }
-  .nav-dot:hover{background:rgba(255,255,255,0.6);transform:scale(1.08)}
-  .nav-dot[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  .nav-dot:hover{background:rgba(255,255,255,0.65);transform:scale(1.1);box-shadow:0 6px 18px rgba(0,0,0,0.12)}
+  .nav-dot[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);box-shadow:0 0 0 3px rgba(26,26,26,0.15), 0 4px 12px rgba(0,0,0,0.12)}
 
   /* Hoverable media (cursor + subtle lift) */
   .reel, .thumb, .dribbble, .lane-card, .pillar, .carousel-card{cursor:pointer}
@@ -462,14 +475,17 @@
     letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-soft);
     display:flex;align-items:center;gap:8px;
     pointer-events:none;
-    opacity:0.85;
+    opacity:0.8;
+    transition:opacity 300ms ease;
   }
+  .slide[data-active="true"] .slide-source{opacity:0.85}
   .slide-source .sources-label{
-    border:1px solid rgba(255,255,255,0.4);padding:3px 8px;font-size:8px;
-    background:rgba(26,26,26,0.08);
-    border-radius:4px;
+    border:1px solid rgba(255,255,255,0.45);padding:3px 9px;font-size:8px;
+    background:linear-gradient(135deg, rgba(26,26,26,0.06) 0%, rgba(26,26,26,0.1) 100%);
+    border-radius:5px;
     color:var(--ink);font-weight:700;letter-spacing:0.08em;
-    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    box-shadow:0 2px 6px rgba(0,0,0,0.04);
   }
 
   /* ===========================================================
@@ -486,9 +502,9 @@
     font-size:24px;letter-spacing:-0.02em;color:var(--ink);
   }
   .loader-mark em{font-family:'Playfair Display',serif;font-style:italic;color:var(--apricot-deep)}
-  .loader-bar{width:180px;height:2px;background:rgba(26,26,26,0.12);overflow:hidden;position:relative}
-  .loader-bar::after{content:"";position:absolute;left:0;top:0;height:100%;width:40%;background:var(--apricot-deep);animation:loader-slide 1.2s ease-in-out infinite}
-  @keyframes loader-slide{0%{left:-40%}100%{left:100%}}
+  .loader-bar{width:180px;height:2px;background:rgba(26,26,26,0.12);overflow:hidden;position:relative;border-radius:2px}
+  .loader-bar::after{content:"";position:absolute;left:0;top:0;height:100%;width:40%;background:linear-gradient(90deg, var(--apricot-deep), #D4766A);border-radius:2px;animation:loader-slide 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite}
+  @keyframes loader-slide{0%{left:-40%;opacity:0.6}50%{opacity:1}100%{left:100%;opacity:0.6}}
 
   /* ===========================================================
      Reduced motion
@@ -522,6 +538,10 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: radial-gradient(circle at center, rgba(15, 23, 42, 0.25) 0%, rgba(10, 15, 30, 0.8) 100%);
     opacity: 1; visibility: visible;
+    /* Subtle film grain texture */
+    background-image:
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"),
+      radial-gradient(circle at center, rgba(15, 23, 42, 0.25) 0%, rgba(10, 15, 30, 0.8) 100%);
     transition: opacity 1200ms cubic-bezier(0.25, 1, 0.5, 1), visibility 1200ms linear;
     pointer-events: auto;
   }
@@ -637,6 +657,130 @@
   body[data-ready="true"] .cover-meta {
     opacity: 1 !important;
     transform: translateY(0) !important;
+  }
+
+  /* ===========================================================
+     Picture Waterfall Layout (Slide 11)
+     =========================================================== */
+  .waterfall-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    max-height: min(480px, 55vh); /* Viewport-relative for consistency across screens */
+    overflow: hidden;
+    position: relative;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1.5px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
+    padding: 12px;
+    mask-image: linear-gradient(to bottom, transparent, white 8%, white 92%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, transparent, white 8%, white 92%, transparent);
+  }
+
+  .waterfall-column {
+    overflow: hidden;
+    height: 100%;
+    position: relative;
+  }
+
+  .waterfall-track {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .waterfall-item {
+    width: 100%;
+    padding-bottom: 12px; /* Bottom gutter space for calculations */
+  }
+
+  .waterfall-item img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    border-radius: 12px;
+    cursor: pointer;
+    display: block;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    border: 1px solid rgba(26, 26, 26, 0.06);
+    transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 250ms ease;
+  }
+
+  .waterfall-item img:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    border-color: rgba(232, 154, 120, 0.5); /* Highlight color on hover */
+    z-index: 10;
+  }
+
+  /* Marquee scrolling animations */
+  .col-up .waterfall-track {
+    animation: waterfallScrollUp 60s linear infinite;
+  }
+
+  .col-down .waterfall-track {
+    animation: waterfallScrollDown 70s linear infinite;
+  }
+
+  /* Pause all animations on hover of the main container */
+  .waterfall-container:hover .waterfall-track {
+    animation-play-state: paused;
+  }
+
+  /* Column 1 is down, column 2 is up, column 3 is down. Vary speed slightly for organic feel */
+  #waterfall-track-1 { animation-duration: 75s; }
+  #waterfall-track-2 { animation-duration: 65s; }
+  #waterfall-track-3 { animation-duration: 85s; }
+
+  @keyframes waterfallScrollUp {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+  }
+
+  @keyframes waterfallScrollDown {
+    0% { transform: translateY(-50%); }
+    100% { transform: translateY(0); }
+  }
+
+  /* ===========================================================
+     Polish: staggered entrance for pillar/list items
+     =========================================================== */
+  .slide[data-active="true"] .pillar,
+  .slide[data-active="true"] .card,
+  .slide[data-active="true"] .quote-card{
+    animation: contentFadeUp 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .slide[data-active="true"] .pillars .pillar:nth-child(1){animation-delay:80ms}
+  .slide[data-active="true"] .pillars .pillar:nth-child(2){animation-delay:160ms}
+  .slide[data-active="true"] .pillars .pillar:nth-child(3){animation-delay:240ms}
+  .slide[data-active="true"] .pillars .pillar:nth-child(4){animation-delay:320ms}
+  @keyframes contentFadeUp{
+    from{opacity:0;transform:translateY(18px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* Pill hover polish */
+  .pill{
+    transition:transform 280ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms ease, background 280ms ease;
+  }
+  .pill:hover{
+    transform:translateY(-2px);
+    box-shadow:0 8px 22px rgba(0,0,0,0.08);
+    background:rgba(255,255,255,0.42);
+  }
+
+  /* Stat number kerning */
+  .stat .num{font-variant-numeric:tabular-nums}
+
+  /* Hero media ring glow */
+  .hero-media{
+    transition:box-shadow 400ms ease;
+  }
+  .hero-media:hover{
+    box-shadow:0 24px 55px rgba(0,0,0,0.2), 0 0 0 3px rgba(232,154,120,0.25);
   }
 </style>
 </head>
@@ -1018,22 +1162,37 @@
     </section>
 
     <!-- ============== SLIDE 11 — CONCLUSION & INSIGHTS ============== -->
-    <section class="slide" data-slide="11" data-layout="full">
-      <div class="slide-inner" style="align-content:end">
-        <div style="text-align:left">
-          <h2 class="closing-h" style="font-size:clamp(36px, 5vw, 68px);margin-bottom:18px">Inside the <em>social industry.</em></h2>
-          <div class="contact-row" style="margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px">
+    <section class="slide" data-slide="11" data-layout="">
+      <div class="slide-inner">
+        <div>
+          <div class="eyebrow">Conclusion &amp; Insights</div>
+          <h2 class="title" style="margin-bottom:28px">Inside the<br><em>social industry.</em></h2>
+          <div style="display:flex; flex-direction:column; gap:20px; text-align:left">
             <div class="item">
-              <span class="k" style="color:var(--apricot-deep);font-weight:700">Industry Realities</span>
-              <span class="v" style="font-size:13px;line-height:1.4">Social media is highly demanding. It requires speed, resilience, active communication, and high energy from creators.</span>
+              <div class="k" style="color:var(--apricot-deep);font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px">Industry Realities</div>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0">Social media is highly demanding. It requires speed, resilience, active communication, and high energy from creators.</p>
             </div>
             <div class="item">
-              <span class="k" style="color:var(--apricot-deep);font-weight:700">Career Direction</span>
-              <span class="v" style="font-size:13px;line-height:1.4">It has steered me to focus on social media as a side project/personal platform rather than a full-time career path.</span>
+              <div class="k" style="color:var(--apricot-deep);font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px">Career Direction</div>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0">It has steered me to focus on social media as a side project/personal platform rather than a full-time career path.</p>
             </div>
             <div class="item">
-              <span class="k" style="color:var(--apricot-deep);font-weight:700">Strong Takeaway</span>
-              <span class="v" style="font-size:13px;line-height:1.4">Everyone has a brand, and self-promotion is key, but documenting your life adds a special flavor and cements lasting memories.</span>
+              <div class="k" style="color:var(--apricot-deep);font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:12px;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:4px">Strong Takeaway</div>
+              <p style="font-size:13.5px;line-height:1.5;color:var(--ink-soft);margin:0">Everyone has a brand, and self-promotion is key, but documenting your life adds a special flavor and cements lasting memories.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col" style="height:100%; display:flex; align-items:center; justify-content:center;">
+          <div class="waterfall-container">
+            <div class="waterfall-column col-down">
+              <div class="waterfall-track" id="waterfall-track-1"></div>
+            </div>
+            <div class="waterfall-column col-up">
+              <div class="waterfall-track" id="waterfall-track-2"></div>
+            </div>
+            <div class="waterfall-column col-down">
+              <div class="waterfall-track" id="waterfall-track-3"></div>
             </div>
           </div>
         </div>
@@ -3209,6 +3368,7 @@
         lightbox.style.opacity = '1';
         lightboxContent.style.transform = 'scale(1)';
       }
+      window.openLightbox = openLightbox;
 
       function closeLightbox() {
         lightbox.style.opacity = '0';
@@ -3270,6 +3430,63 @@
         });
       });
     })();
+
+    // -------- Slide 11 Waterfall Grid Initialization --------
+    function getWaterfallImages() {
+      const images = [];
+      const missing = new Set([4000, 4007, 4051, 4052, 4064, 4081]);
+      for (let i = 3931; i <= 4082; i++) {
+        if (!missing.has(i)) {
+          images.push(`april open day thumbnails/IMG_${i}.jpg`);
+        }
+      }
+      return images;
+    }
+
+    function createWaterfallItem(src) {
+      const item = document.createElement('div');
+      item.className = 'waterfall-item';
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = 'Thumbnail';
+      img.loading = 'lazy';
+      
+      img.addEventListener('click', () => {
+        if (typeof window.openLightbox === 'function') {
+          window.openLightbox('image', src);
+        }
+      });
+      
+      item.appendChild(img);
+      return item;
+    }
+
+    function populateWaterfallTrack(track, imgList) {
+      if (!track) return;
+      const doubleList = [...imgList, ...imgList];
+      doubleList.forEach(src => {
+        const item = createWaterfallItem(src);
+        track.appendChild(item);
+      });
+    }
+
+    function initWaterfallGrid() {
+      const t1 = document.getElementById('waterfall-track-1');
+      const t2 = document.getElementById('waterfall-track-2');
+      const t3 = document.getElementById('waterfall-track-3');
+      if (!t1 || !t2 || !t3) return;
+
+      const images = getWaterfallImages();
+      const cols = [[], [], []];
+      images.forEach((img, idx) => {
+        cols[idx % 3].push(img);
+      });
+
+      populateWaterfallTrack(t1, cols[0]);
+      populateWaterfallTrack(t2, cols[1]);
+      populateWaterfallTrack(t3, cols[2]);
+    }
+    initWaterfallGrid();
 
     // Expose for debugging
     window.__campus = { scene, camera, goTo, slides, waypoints };
