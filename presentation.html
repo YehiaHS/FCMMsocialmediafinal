@@ -3237,14 +3237,212 @@
     camera.fov = 60;
     camera.updateProjectionMatrix();
     camera.lookAt(lookTarget);
-    setActive(0);
-    current = 0;
+    // -------- Low-Poly People Walking --------
+    const buildingColliders = [
+      { minX: -9, maxX: 9, minZ: -18, maxZ: -6 },       // Main building
+      { minX: -40, maxX: -24, minZ: -15, maxZ: -5 },    // Bldg E
+      { minX: 24, maxX: 40, minZ: -15, maxZ: -5 },      // Bldg D
+      { minX: -23, maxX: -9, minZ: -34, maxZ: -22 },    // Bldg A
+      { minX: 12, maxX: 20, minZ: -36, maxZ: -20 },     // Bldg B
+      { minX: -23, maxX: -9, minZ: -48, maxZ: -36 },    // Bldg G
+      { minX: 12, maxX: 20, minZ: -51, maxZ: -33 },     // Bldg H
+      { minX: -20, maxX: -8, minZ: -61, maxZ: -51 },    // Bldg 9
+      { minX: 9, maxX: 19, minZ: -61, maxZ: -51 },      // Bldg 10
+      { minX: -20, maxX: -8, minZ: -73, maxZ: -63 },    // Bldg 11
+      { minX: 11, maxX: 17, minZ: -77, maxZ: -59 },     // Bldg 12
+      { minX: -13, maxX: -3, minZ: -82, maxZ: -74 },    // Bldg 13
+      { minX: -25, maxX: -11, minZ: -88, maxZ: -76 },   // Bldg 15
+      { minX: 9, maxX: 19, minZ: -88, maxZ: -72 },      // Bldg 14
+      { minX: -23, maxX: -9, minZ: -100, maxZ: -88 },   // Bldg 16
+      { minX: -16, maxX: -4, minZ: -128, maxZ: -116 }   // Bldg 17
+    ];
+
+    const waypointsList = [
+      { id: 0, x: 0, z: -10 },
+      { id: 1, x: 0, z: -28 },
+      { id: 2, x: 0, z: -42 },
+      { id: 3, x: 0, z: -56 },
+      { id: 4, x: 0, z: -68 },
+      { id: 5, x: 0, z: -80 },
+      { id: 6, x: 0, z: -94 },
+      { id: 7, x: 0, z: -108 },
+      { id: 8, x: 0, z: -122 },
+      
+      { id: 9, x: -18, z: -28 },
+      { id: 10, x: -18, z: -42 },
+      { id: 11, x: -16, z: -56 },
+      { id: 12, x: -16, z: -68 },
+      { id: 13, x: -18, z: -80 },
+      { id: 14, x: -18, z: -94 },
+      { id: 15, x: -14, z: -108 },
+      
+      { id: 16, x: 18, z: -28 },
+      { id: 17, x: 18, z: -42 },
+      { id: 18, x: 16, z: -56 },
+      { id: 19, x: 16, z: -68 },
+      { id: 20, x: 18, z: -80 },
+      { id: 21, x: 18, z: -94 },
+      { id: 22, x: 14, z: -108 }
+    ];
+
+    const adjacencyMap = {
+      0: [1],
+      1: [0, 2, 9, 16],
+      2: [1, 3, 10, 17],
+      3: [2, 4, 11, 18],
+      4: [3, 5, 12, 19],
+      5: [4, 6, 13, 20],
+      6: [5, 7, 14, 21],
+      7: [6, 8, 15, 22],
+      8: [7],
+      
+      9: [1],
+      10: [2],
+      11: [3],
+      12: [4],
+      13: [5],
+      14: [6],
+      15: [7],
+      
+      16: [1],
+      17: [2],
+      18: [3],
+      19: [4],
+      20: [5],
+      21: [6],
+      22: [7]
+    };
+
+    const people = [];
+    const numPeople = 22;
+
+    const shirtColors = [0xC85A4A, 0x3A86C8, 0x5AA472, 0xD4A840, 0x7E57C2, 0x00F3F3, 0xFF0055];
+    const pantsColors = [0x2A2A2A, 0x4A4A4A, 0x223344];
+    const skinColors = [0xFAD1B0, 0xE0AC69, 0xC68642];
+
+    const sharedGeos = {
+      head: new THREE.BoxGeometry(0.18, 0.18, 0.18),
+      body: new THREE.BoxGeometry(0.24, 0.45, 0.14),
+      leg: new THREE.BoxGeometry(0.08, 0.4, 0.08)
+    };
+
+    const sharedMats = {
+      skin: skinColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true })),
+      shirt: shirtColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true })),
+      pants: pantsColors.map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, flatShading: true }))
+    };
+
+    function createPersonMesh() {
+      const g = new THREE.Group();
+      
+      const skinMat = sharedMats.skin[Math.floor(Math.random() * sharedMats.skin.length)];
+      const shirtMat = sharedMats.shirt[Math.floor(Math.random() * sharedMats.shirt.length)];
+      const pantsMat = sharedMats.pants[Math.floor(Math.random() * sharedMats.pants.length)];
+
+      const body = new THREE.Mesh(sharedGeos.body, shirtMat);
+      body.position.y = 0.6;
+      body.castShadow = true;
+      g.add(body);
+
+      const head = new THREE.Mesh(sharedGeos.head, skinMat);
+      head.position.y = 0.92;
+      head.castShadow = true;
+      g.add(head);
+
+      const leftLeg = new THREE.Mesh(sharedGeos.leg, pantsMat);
+      leftLeg.position.set(-0.07, 0.2, 0);
+      leftLeg.castShadow = true;
+      g.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(sharedGeos.leg, pantsMat);
+      rightLeg.position.set(0.07, 0.2, 0);
+      rightLeg.castShadow = true;
+      g.add(rightLeg);
+
+      const startNodeId = Math.floor(Math.random() * waypointsList.length);
+      const neighbors = adjacencyMap[startNodeId];
+      const targetNodeId = neighbors[Math.floor(Math.random() * neighbors.length)];
+
+      g.userData = {
+        leftLeg,
+        rightLeg,
+        startNodeId,
+        targetNodeId,
+        progress: Math.random(),
+        speed: 0.4 + Math.random() * 0.5,
+        bobOffset: Math.random() * Math.PI * 2
+      };
+
+      const nStart = waypointsList[startNodeId];
+      const nTarget = waypointsList[targetNodeId];
+      g.position.set(
+        THREE.MathUtils.lerp(nStart.x, nTarget.x, g.userData.progress),
+        0.02,
+        THREE.MathUtils.lerp(nStart.z, nTarget.z, g.userData.progress)
+      );
+
+      scene.add(g);
+      people.push(g);
+    }
+
+    for (let i = 0; i < numPeople; i++) {
+      createPersonMesh();
+    }
 
     // Render loop
     let time = 0;
     function loop(){
       time += 0.015;
       
+      // Update people positions
+      if (people && people.length > 0) {
+        people.forEach(p => {
+          p.userData.progress += 0.005 * p.userData.speed;
+          if (p.userData.progress >= 1) {
+            p.userData.startNodeId = p.userData.targetNodeId;
+            const neighbors = adjacencyMap[p.userData.startNodeId];
+            p.userData.targetNodeId = neighbors[Math.floor(Math.random() * neighbors.length)];
+            p.userData.progress = 0;
+          }
+          
+          const nStart = waypointsList[p.userData.startNodeId];
+          const nTarget = waypointsList[p.userData.targetNodeId];
+          
+          const px = THREE.MathUtils.lerp(nStart.x, nTarget.x, p.userData.progress);
+          const pz = THREE.MathUtils.lerp(nStart.z, nTarget.z, p.userData.progress);
+          
+          p.position.x = px;
+          p.position.z = pz;
+          
+          // Collision collider check (safeguard)
+          for (let b of buildingColliders) {
+            if (p.position.x > b.minX && p.position.x < b.maxX && p.position.z > b.minZ && p.position.z < b.maxZ) {
+              const dL = p.position.x - b.minX;
+              const dR = b.maxX - p.position.x;
+              const dF = p.position.z - b.minZ;
+              const dB = b.maxZ - p.position.z;
+              const minDist = Math.min(dL, dR, dF, dB);
+              if (minDist === dL) p.position.x = b.minX - 0.2;
+              else if (minDist === dR) p.position.x = b.maxX + 0.2;
+              else if (minDist === dF) p.position.z = b.minZ - 0.2;
+              else p.position.z = b.maxZ + 0.2;
+            }
+          }
+
+          // Bobbing & swing animation
+          p.position.y = 0.02 + Math.abs(Math.sin(time * 8 * p.userData.speed + p.userData.bobOffset)) * 0.06;
+          p.userData.leftLeg.rotation.x = Math.sin(time * 8 * p.userData.speed + p.userData.bobOffset) * 0.5;
+          p.userData.rightLeg.rotation.x = -Math.sin(time * 8 * p.userData.speed + p.userData.bobOffset) * 0.5;
+          
+          // Rotation facing direction
+          const dx = nTarget.x - nStart.x;
+          const dz = nTarget.z - nStart.z;
+          if (Math.abs(dx) > 0.001 || Math.abs(dz) > 0.001) {
+            p.rotation.y = Math.atan2(dx, dz);
+          }
+        });
+      }
+
       // Animate clouds
       if (clouds && clouds.length > 0) {
         clouds.forEach(c => {
