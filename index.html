@@ -2080,13 +2080,22 @@
       archCapS.position.set(0, 5.4, bd/2 + wd + ww/2 - 0.05);
       g.add(archCapS);
 
-      // Add cream horizontal bands to wings
-      const wCorniceN = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.35, wd + ww/2), M.cream());
-      wCorniceN.position.set(0, wh + 0.08, -bd/2 - wd/2 - ww/4);
+      // Add cream horizontal bands to wings (split into straight box + rounded cylinder cap)
+      // North Wing
+      const wCorniceN = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.35, wd), M.cream());
+      wCorniceN.position.set(0, wh + 0.08, -bd/2 - wd/2);
       g.add(wCorniceN);
-      const wCorniceS = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.35, wd + ww/2), M.cream());
-      wCorniceS.position.set(0, wh + 0.08, bd/2 + wd/2 + ww/4);
+      const wCapCorniceN = new THREE.Mesh(new THREE.CylinderGeometry(ww/2 + 0.1, ww/2 + 0.1, 0.35, 16), M.cream());
+      wCapCorniceN.position.set(0, wh + 0.08, -bd/2 - wd);
+      g.add(wCapCorniceN);
+      
+      // South Wing
+      const wCorniceS = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.35, wd), M.cream());
+      wCorniceS.position.set(0, wh + 0.08, bd/2 + wd/2);
       g.add(wCorniceS);
+      const wCapCorniceS = new THREE.Mesh(new THREE.CylinderGeometry(ww/2 + 0.1, ww/2 + 0.1, 0.35, 16), M.cream());
+      wCapCorniceS.position.set(0, wh + 0.08, bd/2 + wd);
+      g.add(wCapCorniceS);
 
       // Entrance steps
       for(let s=0; s<3; s++){
