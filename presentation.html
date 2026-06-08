@@ -1215,6 +1215,43 @@
       </div>
     </section>
 
+    <!-- ============== SLIDE 13 — CONTENT DIRECTORY ============== -->
+    <section class="slide" data-slide="13" data-layout="full">
+      <div class="slide-inner" style="display:flex; flex-direction:column; justify-content:flex-start; height:100%; gap:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+          <div>
+            <div class="eyebrow" style="margin-bottom:4px;">Placement Assets</div>
+            <h2 class="title" style="font-size: clamp(20px, 2.2vw, 32px); margin: 0; line-height: 1.1;">Content <em>directory.</em></h2>
+          </div>
+          <span style="font-family:'Space Grotesk',sans-serif; font-size:10px; font-weight:700; color:var(--ink-mute); background:rgba(255,255,255,0.4); border:1px solid rgba(255,255,255,0.3); padding:4px 12px; border-radius:20px;">ORGANIZED ASSETS</span>
+        </div>
+        
+        <!-- File Explorer Layout -->
+        <div class="file-explorer" style="display:grid; grid-template-columns:160px 1fr; flex:1; width:100%; height:calc(100% - 60px); background:rgba(255,255,255,0.15); border:1.5px solid rgba(255,255,255,0.45); border-radius:20px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,0.05);">
+          <!-- Sidebar: Folders list -->
+          <div class="explorer-sidebar" style="background:rgba(26,26,26,0.03); border-right:1px solid rgba(255,255,255,0.4); padding:12px 10px; display:flex; flex-direction:column; gap:6px;">
+            <div class="sidebar-folder active" data-folder="videos" style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:600; color:var(--ink); background:rgba(255,255,255,0.45); border:1px solid rgba(255,255,255,0.55); transition:all 200ms ease; user-select:none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              Videos
+            </div>
+            <div class="sidebar-folder" data-folder="carousels" style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:600; color:var(--ink); transition:all 200ms ease; user-select:none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              Carousels
+            </div>
+            <div class="sidebar-folder" data-folder="thumbnails" style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:12px; font-weight:600; color:var(--ink); transition:all 200ms ease; user-select:none;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              Thumbnails
+            </div>
+          </div>
+          <!-- Main view: Files list -->
+          <div class="explorer-content" style="padding:12px 16px; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:12px; align-content:start;" id="explorerFiles">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+      <div class="slide-source"><span class="sources-label">System</span> Local Repository Explorer &amp; Interactive Media Index</div>
+    </section>
+
   </main>
 
   <nav class="nav-rail" id="navRail" aria-label="Slide navigation"></nav>
@@ -2140,86 +2177,17 @@
     // ROW 3: Building 9 (Library/Student Hub, left) & Building 10 (Arts & Design, right)
     // ========================================================================
 
-    // Building 9 — Library & Student Hub (curved/rounded leaf footprint on the map)
-    {
-      const g = new THREE.Group();
-      const h = 8.5;
-      
-      // We build a curved octagon by overlapping blocks at 0, 45, 90 degrees
-      const parts = [
-        { w: 9.5, d: 9.5, rotY: 0 },
-        { w: 9.5, d: 9.5, rotY: Math.PI / 4 }
-      ];
-
-      parts.forEach(p => {
-        const shape = new THREE.Mesh(new THREE.BoxGeometry(p.w, h, p.d), M.creamWarm());
-        shape.rotation.y = p.rotY;
-        castShadow(shape);
-        g.add(shape);
-
-        // Cornice ring
-        const cornice = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.2, 0.35, p.d + 0.2), M.cream());
-        cornice.position.y = h;
-        cornice.rotation.y = p.rotY;
-        g.add(cornice);
-      });
-
-      // Large central glass dome and drum representing the library/student hub
-      const drum = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 2, 16), M.cream());
-      drum.position.y = h + 1;
-      g.add(drum);
-
-      // Glass windows on the drum
-      for (let i = 0; i < 8; i++) {
-        const angle = (i / 8) * Math.PI * 2;
-        const wMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.1), M.glass());
-        wMesh.position.set(Math.cos(angle) * 3.52, h + 1, Math.sin(angle) * 3.52);
-        wMesh.rotation.y = -angle + Math.PI / 2;
-        g.add(wMesh);
-      }
-
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(3.2, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-        M.glassWarm()
-      );
-      dome.position.y = h + 2;
-      g.add(dome);
-
-      // Gold dome tip
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.8, 6), M.gold());
-      tip.position.y = h + 5.5;
-      g.add(tip);
-
-      // Side arched windows around the octagon
-      for (let i = 0; i < 8; i++) {
-        const angle = (i / 8) * Math.PI * 2;
-        for (let row = 0; row < 2; row++) {
-          const wY = 2.2 + row * 2.8;
-          const wMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 0.15), M.glass());
-          wMesh.position.set(Math.cos(angle) * 4.82, wY, Math.sin(angle) * 4.82);
-          wMesh.rotation.y = -angle + Math.PI / 2;
-          g.add(wMesh);
-
-          const trim = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.2, 0.16), M.cream());
-          trim.position.set(Math.cos(angle) * 4.82, wY + 0.9, Math.sin(angle) * 4.82);
-          trim.rotation.y = -angle + Math.PI / 2;
-          g.add(trim);
-        }
-      }
-
-      // Front sign
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.6, 0.1), M.ink());
-      sign.position.set(0, 3, 4.9);
-      g.add(sign);
-
-      const signStripe = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.11), M.salmonPink());
-      signStripe.position.set(0, 3, 4.91);
-      g.add(signStripe);
-
-      g.position.set(-14, 0, -56);
-      castShadow(g);
-      scene.add(g);
-    }
+    // Building 9 — Library & Student Hub (tall rectangular building in the middle)
+    bueBldg({
+      parts: [
+        { x: 0, z: 0, w: 10, d: 8 },      // rectangular body
+      ],
+      x: -14, z: -56,
+      h: 12, floors: 4,                  // tall rectangular building (12 units high, 4 floors)
+      label: 'Bldg 9 — Library',
+      hasTower: false,
+      style: 'cream',
+    });
 
     // Building 10 — Arts & Design (irregular star footprint on the map)
     bueBldg({
@@ -2460,29 +2428,74 @@
       scene.add(track);
     }
 
-    // Right sports courts (basketball/tennis)
+    // Right bus parking lot (replacing sports courts)
     {
-      // Court 1
-      const court1 = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), M.tileRed());
-      court1.rotation.x = -Math.PI/2;
-      court1.position.set(14, 0.015, -105);
-      court1.receiveShadow = true;
-      scene.add(court1);
-      // Centre line
-      const cl1 = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 6), M.paper());
-      cl1.rotation.x = -Math.PI/2;
-      cl1.position.set(14, 0.02, -105);
-      scene.add(cl1);
-      // Court 2
-      const court2 = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), M.tileRed());
-      court2.rotation.x = -Math.PI/2;
-      court2.position.set(14, 0.015, -112);
-      court2.receiveShadow = true;
-      scene.add(court2);
-      const cl2 = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 6), M.paper());
-      cl2.rotation.x = -Math.PI/2;
-      cl2.position.set(14, 0.02, -112);
-      scene.add(cl2);
+      // Dark asphalt ground plane
+      const asphalt = new THREE.Mesh(new THREE.PlaneGeometry(16, 18), new THREE.MeshStandardMaterial({
+        color: 0x333333, roughness: 0.8, metalness: 0.1
+      }));
+      asphalt.rotation.x = -Math.PI/2;
+      asphalt.position.set(15, 0.012, -108.5);
+      asphalt.receiveShadow = true;
+      scene.add(asphalt);
+
+      // Yellow parking slot lines (diagonal slots for buses)
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xFFD700 }); // golden yellow
+      for(let i = -3; i <= 3; i++) {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 6), lineMat);
+        line.rotation.x = -Math.PI/2;
+        line.rotation.z = Math.PI / 6; // slanted parking lines
+        line.position.set(15 + i * 2.0, 0.015, -108.5 + i * 0.4);
+        scene.add(line);
+      }
+
+      // Helper to build a low-poly bus
+      function createLowPolyBus(colorHex, x, z, angleY) {
+        const bus = new THREE.Group();
+        // Body (blue/orange/white coach)
+        const body = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.3, 4.2), new THREE.MeshStandardMaterial({
+          color: colorHex, roughness: 0.5
+        }));
+        body.position.y = 0.85;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        bus.add(body);
+
+        // Windshield and side windows strip (dark glass)
+        const win = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.35, 3.7), M.glass());
+        win.position.set(0, 1.0, 0.1);
+        bus.add(win);
+
+        const frontWin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.45, 0.3), M.glass());
+        frontWin.position.set(0, 0.95, -1.9);
+        bus.add(frontWin);
+
+        // Wheels
+        const whGeom = new THREE.CylinderGeometry(0.3, 0.3, 0.25, 8);
+        const whMat = M.ink();
+        const positions = [
+          [-0.8, 0.3, -1.3],
+          [0.8, 0.3, -1.3],
+          [-0.8, 0.3, 1.3],
+          [0.8, 0.3, 1.3]
+        ];
+        positions.forEach(p => {
+          const w = new THREE.Mesh(whGeom, whMat);
+          w.rotation.z = Math.PI/2;
+          w.position.set(p[0], p[1], p[2]);
+          w.castShadow = true;
+          bus.add(w);
+        });
+
+        bus.position.set(x, 0, z);
+        bus.rotation.y = angleY;
+        scene.add(bus);
+      }
+
+      // Add parked BUE campus shuttle buses
+      createLowPolyBus(0x1F4E79, 13.5, -111.5, Math.PI / 6); // Navy blue BUE bus
+      createLowPolyBus(0xFFFFFF, 16.0, -107.0, Math.PI / 6); // White shuttle bus
+      createLowPolyBus(0x8C1B1B, 18.5, -102.5, Math.PI / 6); // Dark red coach
     }
 
     // ========================================================================
@@ -2767,11 +2780,13 @@
       // 11 — Closing: close detailed view of the central fountain and plaza
       { pos: [-12,   5, 18], look: [ 0,  2,   8], fov: 55 },
       // 12 — Thank You: wide aerial pullback to the cover panoramic
-      { pos: [-25,  30, 75], look: [ 0,  5, -10], fov: 60 }
+      { pos: [-25,  30, 75], look: [ 0,  5, -10], fov: 60 },
+      // 13 — Content: overview of campus looking down at the bus lot and open theatre
+      { pos: [ 20,  22, -40], look: [ 0,  4, -60], fov: 56 }
     ];
 
     // -------- Slide navigation --------
-    const TOTAL = 13;
+    const TOTAL = 14;
     const stage = document.getElementById('stage');
     const slides = Array.from(stage.querySelectorAll('.slide'));
     const counter = document.getElementById('counter');
@@ -3487,6 +3502,130 @@
       populateWaterfallTrack(t3, cols[2]);
     }
     initWaterfallGrid();
+
+    // -------- File Explorer Content Slide --------
+    (() => {
+      const explorerFiles = document.getElementById('explorerFiles');
+      if (!explorerFiles) return;
+
+      const explorerData = {
+        videos: [
+          { name: "open_day.mp4", path: "media/open_day.mp4", size: "3.8 MB", type: "video" },
+          { name: "reel1.mp4", path: "media/reel1.mp4", size: "755 KB", type: "video" },
+          { name: "reel2.mp4", path: "media/reel2.mp4", size: "408 KB", type: "video" },
+          { name: "reel3.mp4", path: "media/reel3.mp4", size: "766 KB", type: "video" },
+          { name: "reel4.mp4", path: "media/reel4.mp4", size: "859 KB", type: "video" },
+          { name: "sdg_run_recap.mp4", path: "media/sdg_run_recap.mp4", size: "32.2 MB", type: "video" }
+        ],
+        carousels: [
+          { name: "Artboard 1.png", path: "carousel/Artboard 1.png", size: "379 KB", type: "image" },
+          { name: "Artboard 1-1.png", path: "carousel/Artboard 1-1.png", size: "2.3 MB", type: "image" },
+          { name: "Artboard 1-2.png", path: "carousel/Artboard 1-2.png", size: "2.8 MB", type: "image" },
+          { name: "Artboard 1-3.png", path: "carousel/Artboard 1-3.png", size: "3.1 MB", type: "image" },
+          { name: "Artboard 1-4.png", path: "carousel/Artboard 1-4.png", size: "410 KB", type: "image" },
+          { name: "post1.jpg", path: "media/post1.jpg", size: "81 KB", type: "image" },
+          { name: "post2.jpg", path: "media/post2.jpg", size: "67 KB", type: "image" },
+          { name: "post3.jpg", path: "media/post3.jpg", size: "53 KB", type: "image" }
+        ],
+        thumbnails: []
+      };
+
+      // Populate thumbnails
+      for (let i = 3931; i <= 4082; i++) {
+        if (i === 4000 || i === 4007 || i === 4051 || i === 4052 || i === 4064 || i === 4081) continue;
+        explorerData.thumbnails.push({
+          name: `IMG_${i}.jpg`,
+          path: `april open day thumbnails/IMG_${i}.jpg`,
+          size: "approx. 300 KB",
+          type: "image"
+        });
+      }
+
+      function showFolderContents(folderKey) {
+        explorerFiles.innerHTML = '';
+        const files = explorerData[folderKey] || [];
+        
+        files.forEach(file => {
+          const card = document.createElement('div');
+          card.className = 'file-card';
+          // Style file items dynamically
+          card.style.cssText = `
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 220ms cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            user-select: none;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+          `;
+          
+          card.addEventListener('mouseenter', () => {
+            card.style.transform = 'translateY(-3px)';
+            card.style.background = 'rgba(255, 255, 255, 0.7)';
+            card.style.boxShadow = '0 8px 16px rgba(0,0,0,0.06)';
+          });
+          card.addEventListener('mouseleave', () => {
+            card.style.transform = 'translateY(0)';
+            card.style.background = 'rgba(255, 255, 255, 0.45)';
+            card.style.boxShadow = '0 4px 10px rgba(0,0,0,0.02)';
+          });
+
+          // Render thumbnail image or generic file type icon
+          let previewHtml = '';
+          if (file.type === 'image') {
+            previewHtml = `<img src="${file.path}" style="width: 100%; height: 56px; object-fit: cover; border-radius: 8px; margin-bottom: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.08);" loading="lazy">`;
+          } else {
+            previewHtml = `
+              <div style="width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.03); border-radius: 8px; margin-bottom: 6px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--apricot-deep)" stroke-width="2.5"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            ${previewHtml}
+            <div style="font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; color: var(--ink); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 1px;">${file.name}</div>
+            <div style="font-size: 8px; color: var(--ink-mute); font-weight: 500;">${file.size}</div>
+          `;
+
+          card.addEventListener('click', () => {
+            if (typeof window.openLightbox === 'function') {
+              window.openLightbox(file.type, file.path);
+            }
+          });
+
+          explorerFiles.appendChild(card);
+        });
+      }
+
+      // Sidebar Folder click handling
+      document.querySelectorAll('.sidebar-folder').forEach(folder => {
+        folder.addEventListener('click', () => {
+          document.querySelectorAll('.sidebar-folder').forEach(f => {
+            f.classList.remove('active');
+            f.style.background = 'transparent';
+            f.style.border = '1px solid transparent';
+          });
+          
+          folder.classList.add('active');
+          folder.style.background = 'rgba(255, 255, 255, 0.45)';
+          folder.style.border = '1px solid rgba(255, 255, 255, 0.55)';
+          
+          const folderKey = folder.getAttribute('data-folder');
+          showFolderContents(folderKey);
+        });
+      });
+
+      // Show default folder
+      showFolderContents('videos');
+    })();
 
     // Expose for debugging
     window.__campus = { scene, camera, goTo, slides, waypoints };
