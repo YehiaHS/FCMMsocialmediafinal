@@ -1997,46 +1997,73 @@
         }
       }
 
-      // Wings extending North and South (making it elongated along the Z-axis like reference)
-      const ww = 8, wh = 8.5, wd = 10; // Wing width, height, depth
+      // Wings extending North and South (long, white-colored, with a slight oval curve at the end)
+      const ww = 7.5, wh = 8.5, wd = 14; // Wing width, height, depth (longer!)
+      const wingMat = M.paper(); // Clean white material
       
-      // North Wing
-      const northWing = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), M.coralRed());
+      // North Wing Box
+      const northWing = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), wingMat);
       northWing.position.set(0, wh/2, -bd/2 - wd/2);
       castShadow(northWing); g.add(northWing);
       
-      // South Wing
-      const southWing = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), M.coralRed());
+      // North Wing Oval End Cap (Cylinder)
+      const northCap = new THREE.Mesh(new THREE.CylinderGeometry(ww/2, ww/2, wh, 16), wingMat);
+      northCap.position.set(0, wh/2, -bd/2 - wd);
+      castShadow(northCap); g.add(northCap);
+      
+      // South Wing Box
+      const southWing = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, wd), wingMat);
       southWing.position.set(0, wh/2, bd/2 + wd/2);
       castShadow(southWing); g.add(southWing);
+      
+      // South Wing Oval End Cap (Cylinder)
+      const southCap = new THREE.Mesh(new THREE.CylinderGeometry(ww/2, ww/2, wh, 16), wingMat);
+      southCap.position.set(0, wh/2, bd/2 + wd);
+      castShadow(southCap); g.add(southCap);
 
       // Add windows on wings (West and East faces)
-      for(let y of [3.0, 6.2]){
-        for(let wz of [-bd/2 - 2.5, -bd/2 - 7.5, bd/2 + 2.5, bd/2 + 7.5]){
+      for(let y of [2.6, 5.6]){
+        for(let wz of [-bd/2 - 3.5, -bd/2 - 8.5, -bd/2 - 12.0, bd/2 + 3.5, bd/2 + 8.5, bd/2 + 12.0]){
           // West face window
-          const wnW = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 1.0), M.glass());
-          wnW.position.set(-ww/2 - 0.08, y, wz);
+          const wnW = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 0.9), M.glass());
+          wnW.position.set(-ww/2 - 0.02, y, wz);
           g.add(wnW);
-          const archW = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 1.2), M.cream());
-          archW.position.set(-ww/2 - 0.08, y + 0.8, wz);
+          const archW = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 1.1), M.cream());
+          archW.position.set(-ww/2 - 0.02, y + 0.8, wz);
           g.add(archW);
 
           // East face window
-          const wnE = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 1.0), M.glass());
-          wnE.position.set(ww/2 + 0.08, y, wz);
+          const wnE = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.4, 0.9), M.glass());
+          wnE.position.set(ww/2 + 0.02, y, wz);
           g.add(wnE);
-          const archE = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 1.2), M.cream());
-          archE.position.set(ww/2 + 0.08, y + 0.8, wz);
+          const archE = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.2, 1.1), M.cream());
+          archE.position.set(ww/2 + 0.02, y + 0.8, wz);
           g.add(archE);
         }
       }
 
+      // Window at North oval end (facing North)
+      const wnCapN = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.15), M.glass());
+      wnCapN.position.set(0, 4.2, -bd/2 - wd - ww/2 + 0.05);
+      g.add(wnCapN);
+      const archCapN = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.25, 0.16), M.cream());
+      archCapN.position.set(0, 5.4, -bd/2 - wd - ww/2 + 0.05);
+      g.add(archCapN);
+
+      // Window at South oval end (facing South)
+      const wnCapS = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.2, 0.15), M.glass());
+      wnCapS.position.set(0, 4.2, bd/2 + wd + ww/2 - 0.05);
+      g.add(wnCapS);
+      const archCapS = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.25, 0.16), M.cream());
+      archCapS.position.set(0, 5.4, bd/2 + wd + ww/2 - 0.05);
+      g.add(archCapS);
+
       // Add cream horizontal bands to wings
-      const wCorniceN = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.25, 0.3, wd), M.cream());
-      wCorniceN.position.set(0, wh + 0.05, -bd/2 - wd/2);
+      const wCorniceN = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.35, wd + ww/2), M.cream());
+      wCorniceN.position.set(0, wh + 0.08, -bd/2 - wd/2 - ww/4);
       g.add(wCorniceN);
-      const wCorniceS = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.25, 0.3, wd), M.cream());
-      wCorniceS.position.set(0, wh + 0.05, bd/2 + wd/2);
+      const wCorniceS = new THREE.Mesh(new THREE.BoxGeometry(ww + 0.2, 0.35, wd + ww/2), M.cream());
+      wCorniceS.position.set(0, wh + 0.08, bd/2 + wd/2 + ww/4);
       g.add(wCorniceS);
 
       // Entrance steps
@@ -3282,8 +3309,8 @@
     // -------- Low-Poly People Walking --------
     const buildingColliders = [
       { minX: -9, maxX: 9, minZ: -18, maxZ: -6 },       // Main building
-      { minX: -40, maxX: -24, minZ: -25, maxZ: 5 },     // Bldg E with wings
-      { minX: 24, maxX: 40, minZ: -25, maxZ: 5 },      // Bldg D with wings
+      { minX: -40, maxX: -24, minZ: -33, maxZ: 13 },    // Bldg E with long wings
+      { minX: 24, maxX: 40, minZ: -33, maxZ: 13 },     // Bldg D with long wings
       { minX: -23, maxX: -9, minZ: -34, maxZ: -22 },    // Bldg A
       { minX: 12, maxX: 20, minZ: -36, maxZ: -20 },     // Bldg B
       { minX: -23, maxX: -9, minZ: -48, maxZ: -36 },    // Bldg G
